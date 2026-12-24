@@ -1,3 +1,4 @@
+import infrastructure.DatabaseSchema;
 import infrastructure.SQLite;
 
 import java.io.IOException;
@@ -23,7 +24,8 @@ public class Main {
         // Connect to the database
         SQLite database = new SQLite(databasePath);
         try (Connection connection = database.getConnection()) {
-            // TODO Initialize database schema
+            // Initialize database schema
+            DatabaseSchema.initialize(connection);
         }
     }
 }
