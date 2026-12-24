@@ -1,3 +1,4 @@
+import http.ApiServer;
 import infrastructure.DatabaseSchema;
 import infrastructure.JsonConfig;
 import infrastructure.SQLite;
@@ -31,5 +32,11 @@ public class Main {
         }
 
         JsonMapper mapper = JsonConfig.create();
+
+        ApiServer server = new ApiServer(8080, mapper);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+
+        server.start();
     }
 }
