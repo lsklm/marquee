@@ -12,7 +12,9 @@ public class ApiServer {
     public ApiServer(int port, JsonMapper mapper) throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
 
-        Router router = new Router(mapper);
+        JsonResponse response = new JsonResponse(mapper);
+        Router router = new Router(response);
+
         server.createContext("/", router);
     }
 
