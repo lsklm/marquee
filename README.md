@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The application currently initializes the database, configures Jackson and exits. The HTTP server is still in development.
+Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTTP server currently exposes `GET /health`. Film, genre and screening endpoints are still in development.
 
 ## Progress
 
@@ -12,8 +12,10 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The app
 - [x] Verify that deleting a film removes its screenings and genre links, and deleting a genre preserves films.
 - [x] Add seed data and loading instructions.
 - [x] Configure Jackson for snake_case field names and strict input types.
-- [ ] Implement the HTTP API and its validation rules.
-- [ ] Add a rerunnable API test collection and complete the documentation.
+- [x] Start the HTTP server and handle exact paths, allowed methods and JSON errors.
+- [x] Add seven curl checks for the health endpoint and routing.
+- [ ] Implement catalogue endpoints and request validation.
+- [ ] Extend the tests and documentation to cover every endpoint.
 
 See [TODO.md](TODO.md) for the full checklist.
 
@@ -28,6 +30,54 @@ mvn compile exec:java -Dexec.mainClass=Main
 ```
 
 A successful run creates missing tables in one transaction and preserves existing records. It does not load test data automatically.
+
+The server listens on port 8080 on all network interfaces. Leave it running while testing and press Ctrl+C to stop it. Stop the current instance before starting another with a different database.
+
+## Check the server
+
+In a second terminal, run:
+
+```sh
+curl -i http://localhost:8080/health
+```
+
+Expect HTTP 200 with `Content-Type: application/json` and the body below. This checks that the server responds. It does not query SQLite.
+
+```json
+{"status":"ok"}
+```
+
+The router checks the exact path before the method, so an unknown path returns 404 even for a POST request.
+
+| Request | Expected response |
+| --- | --- |
+| `GET /health` | 200 OK |
+| `POST /health`, `DELETE /health` | 405 Method Not Allowed with `Allow: GET` |
+| `GET /health/`, `GET /healthcheck`, `GET /unknown`, `POST /unknown` | 404 Not Found |
+
+Errors use a shared JSON structure. For example, `POST /health` returns:
+
+```json
+{"error":{"code":405,"message":"Method not allowed"}}
+```
+
+The error code matches the HTTP status. Validation errors can include a nonempty `details` array. If an unexpected exception occurs before headers are sent, the router returns 500 with the message `Internal server error` and logs the exception on the server.
+
+## Run the HTTP tests
+
+With Bash and curl installed, run [the health script](tests/health.sh) from the project root while the server is running:
+
+```sh
+bash tests/health.sh
+```
+
+The script checks the seven HTTP status codes above. It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
+
+To test a server already running at a different address, override the client URL:
+
+```sh
+BASE_URL=http://localhost:9090 bash tests/health.sh
+```
 
 ## JSON handling
 
