@@ -18,9 +18,16 @@ public class Router implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
             String path = exchange.getRequestURI().getPath();
+            String method = exchange.getRequestMethod();
 
             switch (path) {
-                case "/health" -> sendJson(exchange, 200, Map.of("status", "ok"));
+                case "/health" -> {
+                    switch (method) {
+                        case "GET" -> sendJson(exchange, 200, Map.of("status", "ok"));
+
+                        default -> methodNotAllowed(exchange, "GET");
+                    }
+                }
 
                 default -> sendJson(exchange, 404,
                         Map.of("error", Map.of(
@@ -39,5 +46,16 @@ public class Router implements HttpHandler {
 
         exchange.sendResponseHeaders(status, response.length);
         exchange.getResponseBody().write(response);
+    }
+
+    private void methodNotAllowed(HttpExchange exchange, String... allowedMethods) throws IOException {
+        exchange.getResponseHeaders()
+                .set("Allow", String.join(", ", allowedMethods));
+
+        sendJson(exchange, 405,
+                Map.of("error", Map.of(
+                        "code", 405,
+                        "message", "Method not allowed"
+                )));
     }
 }
