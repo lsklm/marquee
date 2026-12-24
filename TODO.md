@@ -8,7 +8,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 
 - [x] Initialize Git, add a Java build and ignore build output and local SQLite files.
 - [x] Work on feature branches, make small commits with clear messages and merge through pull requests.
-- [ ] Choose a JDK, SQLite JDBC driver and JSON parser. Record prerequisites and build and run commands in the README.
+- [x] Choose JDK 21, SQLite JDBC and Jackson Databind. Record prerequisites and build and run commands in the README.
+- [x] Configure Jackson to map snake_case fields and reject quoted or fractional integers and numeric or boolean values for text fields.
 - [ ] Start a long-running server with `com.sun.net.httpserver.HttpServer` on port 8080. Print the listening address and verify it with curl. Use no web framework.
 - [ ] Separate handlers (HTTP parsing and responses), services (validation and business rules) and repositories (direct SQL, no ORM). Keep calls flowing from handlers to services to repositories.
 - [ ] Start a rerunnable curl, Bruno or Postman collection. Add requests and expected results as each route lands.
@@ -16,6 +17,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 ### 2. Create and seed the database
 
 - [x] Create the SQLite file and any missing tables on startup. Verify an empty database works and restarting preserves existing records.
+- [x] Run schema creation in one transaction and verify rollback on failure.
 - [x] Enable and verify `PRAGMA foreign_keys = ON` on every connection before starting transactions.
 - [x] Create the following schema. Choose and document SQLite types, nullability and timestamp storage.
 
@@ -28,8 +30,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 
 - [x] Cascade film deletion to screenings and film_genres. On genre deletion, remove its links and preserve films.
 - [ ] Use parameterized SQL for values throughout the repositories.
-- [ ] Write an optional `seed.sql` with INSERT statements for more than 20 films and 20 screenings. Include different years, shared genres, films with multiple or no genres, multiple venues and dates, and several screenings for one film.
-- [ ] Document how to load the seed into a fresh database and reproduce the test dataset.
+- [x] Write an optional `seed.sql` with INSERT statements for more than 20 films and 20 screenings. Include different years, shared genres, films with multiple or no genres, multiple venues and dates, and several screenings for one film.
+- [x] Document how to load the seed into a fresh database and reproduce the test dataset.
 
 ### 3. Implement shared HTTP behavior
 

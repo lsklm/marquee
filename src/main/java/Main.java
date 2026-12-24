@@ -1,5 +1,7 @@
 import infrastructure.DatabaseSchema;
+import infrastructure.JsonConfig;
 import infrastructure.SQLite;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,5 +29,7 @@ public class Main {
             // Initialize database schema
             DatabaseSchema.initialize(connection);
         }
+
+        JsonMapper mapper = JsonConfig.create();
     }
 }
