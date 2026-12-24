@@ -10,7 +10,7 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The app
 - [x] Enable foreign keys on every SQLite connection.
 - [x] Create the four catalogue tables and document their constraints.
 - [x] Verify that deleting a film removes its screenings and genre links, and deleting a genre preserves films.
-- [ ] Add seed data and loading instructions.
+- [x] Add seed data and loading instructions.
 - [ ] Implement the HTTP API and its validation rules.
 - [ ] Add a rerunnable API test collection and complete the documentation.
 
@@ -30,3 +30,28 @@ All columns are required except `films.description`. SQLite generates integer pr
 | screenings | `screening_id INTEGER` primary key, `film_id INTEGER` references films and cascades on delete, `venue TEXT` and `screening_time TEXT` must be nonblank |
 
 The database generates `created_at` in UTC, for example `2025-09-15T10:30:00Z`. The API will validate screening times before storing them in the same format.
+
+### Load the test catalogue
+
+With the SQLite command-line tool (`sqlite3`) installed, run these commands from the project root. They create a separate test database and leave `data/marquee.db` untouched.
+
+Use a **new filename** each time you want a fresh dataset. The [seed script](src/main/resources/seed.sql) uses fixed IDs, so loading it twice into the same database will cause a constraint error.
+
+```sh
+mkdir -p data
+sqlite3 -bail data/marquee-test.db ".read src/main/resources/schema.sql" ".read src/main/resources/seed.sql"
+```
+
+Pass `data/marquee-test.db` as the first argument to `Main` to use the seeded catalogue.
+
+### Verify the test data
+
+```sh
+sqlite3 -header -column data/marquee-test.db "
+SELECT (SELECT COUNT(*) FROM films) AS films,
+       (SELECT COUNT(*) FROM genres) AS genres,
+       (SELECT COUNT(*) FROM film_genres) AS film_genres,
+       (SELECT COUNT(*) FROM screenings) AS screenings;"
+```
+
+Expect 25 films, 10 genres, 47 film-genre links and 30 screenings. With 20 items per page, the second unfiltered page should contain 5 films or 10 screenings. Filtering screenings by the UTC date `2025-10-03` should return 4 results.
