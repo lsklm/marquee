@@ -10,9 +10,11 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Work on feature branches, make small commits with clear messages and merge through pull requests.
 - [x] Choose JDK 21, SQLite JDBC and Jackson Databind. Record prerequisites and build and run commands in the README.
 - [x] Configure Jackson to map snake_case fields and reject quoted or fractional integers and numeric or boolean values for text fields.
-- [ ] Start a long-running server with `com.sun.net.httpserver.HttpServer` on port 8080. Print the listening address and verify it with curl. Use no web framework.
+- [x] Start the JDK HTTP server on port 8080, print the port and register a shutdown hook.
+- [ ] Verify the running server with `bash tests/health.sh` and check that Ctrl+C stops it.
 - [ ] Separate handlers (HTTP parsing and responses), services (validation and business rules) and repositories (direct SQL, no ORM). Keep calls flowing from handlers to services to repositories.
-- [ ] Start a rerunnable curl, Bruno or Postman collection. Add requests and expected results as each route lands.
+- [x] Start a rerunnable curl collection in `tests/health.sh` with expected status codes for health and routing.
+- [ ] Extend the collection with requests and expected results as each catalogue route lands.
 
 ### 2. Create and seed the database
 
@@ -35,16 +37,18 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 
 ### 3. Implement shared HTTP behavior
 
-- [ ] Match the path first (404 for unknown routes), then check the method (405 with Allow for unsupported methods on known routes).
+- [x] Match the path first (404 for unknown routes), then check the method (405 with Allow for unsupported methods on known routes).
 - [ ] Parse path IDs and decode query parameters. For routes expecting JSON, check body syntax and structure before calling the service. Validate fields and business rules before writing.
-- [ ] Return JSON with the correct Content-Type. Use one error envelope everywhere, with the HTTP status as code and optional validation details.
+- [x] Return JSON with the correct Content-Type. Use one error envelope everywhere, with the HTTP status as code and optional validation details.
 
 ```json
 {"error":{"code":400,"message":"Validation failed","details":["title is required","year must be a positive integer"]}}
 ```
 
-- [ ] Map malformed JSON, missing required fields, wrong types and invalid values to 400, missing resources to 404 and duplicates to 409. Return 500 for unexpected database or server failures without exposing internals.
-- [ ] Close exchanges and database resources on success and failure. Verify the next valid request succeeds after each error.
+- [ ] Map malformed JSON, missing required fields, wrong types and invalid values to 400, missing resources to 404 and duplicates to 409.
+- [x] Log unexpected exceptions and return a generic 500 response if headers have not been sent.
+- [x] Close HTTP exchanges on success and failure.
+- [ ] Close database resources on success and failure. Verify the next valid request succeeds after each error.
 - [ ] Adopt and document proposed success codes of 201 for creates, 200 for reads and updates, and 204 with no body for deletes.
 
 ### 4. Share pagination across films and screenings
@@ -79,6 +83,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 
 ### 8. Verify the API with the saved collection
 
+- [ ] Extend `tests/health.sh` to check JSON bodies, Content-Type and the Allow header on 405 responses.
 - [ ] Document the base URL, setup, run order and cleanup. Capture generated IDs so requests can run repeatedly. Check status codes and bodies for every route.
 - [ ] Run film and screening CRUD end to end. Read back updates and confirm deleted resources return 404. Test ignored generated fields and incomplete film updates.
 - [ ] Create, list and delete genres. Assign and remove links. Check both duplicate cases return 409 and a screening referencing a missing film returns 404.
