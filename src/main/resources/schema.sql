@@ -1,3 +1,6 @@
+PRAGMA foreign_keys = ON;
+BEGIN TRANSACTION;
+
 CREATE TABLE IF NOT EXISTS films (
     film_id INTEGER PRIMARY KEY,
     title TEXT NOT NULL CHECK (length(trim(title)) > 0),
@@ -19,3 +22,5 @@ CREATE TABLE IF NOT EXISTS screenings (
     film_id INTEGER NOT NULL REFERENCES films (film_id) ON DELETE CASCADE,
     venue TEXT NOT NULL CHECK (length(trim(venue)) > 0),
     screening_time TEXT NOT NULL CHECK (length(trim(screening_time)) > 0));
+
+COMMIT;
