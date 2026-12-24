@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The application currently initializes the database and exits.
+Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The application currently initializes the database, configures Jackson and exits. The HTTP server is still in development.
 
 ## Progress
 
@@ -11,10 +11,37 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The app
 - [x] Create the four catalogue tables and document their constraints.
 - [x] Verify that deleting a film removes its screenings and genre links, and deleting a genre preserves films.
 - [x] Add seed data and loading instructions.
+- [x] Configure Jackson for snake_case field names and strict input types.
 - [ ] Implement the HTTP API and its validation rules.
 - [ ] Add a rerunnable API test collection and complete the documentation.
 
 See [TODO.md](TODO.md) for the full checklist.
+
+## Build and run
+
+Install JDK 21 and Maven. Maven downloads SQLite JDBC and Jackson Databind using the versions in [pom.xml](pom.xml). The optional seed and verification commands below also require the SQLite CLI.
+
+From the project root, compile and run the application with the default database:
+
+```sh
+mvn compile exec:java -Dexec.mainClass=Main
+```
+
+A successful run creates missing tables in one transaction and preserves existing records. It does not load test data automatically.
+
+## JSON handling
+
+[JsonConfig](src/main/java/infrastructure/JsonConfig.java) configures Jackson 3.3.1 to map Java names like `filmId` to JSON keys like `film_id` in both directions. The mapper rejects type conversions that could hide input errors.
+
+| JSON field | Expected Java type | Result |
+| --- | --- | --- |
+| `"title": "42"` | String | Accepted |
+| `"title": 42` | String | Rejected |
+| `"year": 2023` | Integer | Accepted |
+| `"year": "2023"` | Integer | Rejected |
+| `"year": 2023.5` | Integer | Rejected |
+
+The service layer will check business rules such as positive years. HTTP handlers will return `400` for invalid input.
 
 ## Database
 
@@ -42,7 +69,11 @@ mkdir -p data
 sqlite3 -bail data/marquee-test.db ".read src/main/resources/schema.sql" ".read src/main/resources/seed.sql"
 ```
 
-Pass `data/marquee-test.db` as the first argument to `Main` to use the seeded catalogue.
+Run the application against the seeded catalogue:
+
+```sh
+mvn compile exec:java -Dexec.mainClass=Main -Dexec.args=data/marquee-test.db
+```
 
 ### Verify the test data
 
