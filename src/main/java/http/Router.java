@@ -2,7 +2,6 @@ package http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.Map;

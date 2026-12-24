@@ -4,6 +4,8 @@ import com.sun.net.httpserver.HttpExchange;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class JsonResponse {
@@ -24,12 +26,19 @@ public class JsonResponse {
     }
 
     public void error(HttpExchange exchange, int status, String message) throws IOException {
-        send(exchange, status, Map.of(
-                "error", Map.of(
-                        "code", status,
-                        "message", message
-                )
-        ));
+        error(exchange, status, message, List.of());
+    }
+
+    public void error(HttpExchange exchange, int status, String message, List<String> details) throws IOException {
+        Map<String, Object> error = new HashMap<>();
+        error.put("code", status);
+        error.put("message", message);
+
+        if (!details.isEmpty()) {
+            error.put("details", details);
+        }
+
+        send(exchange, status, Map.of("error", error));
     }
 
     public void noContent(HttpExchange exchange) throws IOException {
