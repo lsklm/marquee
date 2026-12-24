@@ -16,20 +16,32 @@ public class Router implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
-            String path = exchange.getRequestURI().getPath();
-            String method = exchange.getRequestMethod();
+            try {
+                route(exchange);
+            } catch (Exception e) {
+                e.printStackTrace();
 
-            switch (path) {
-                case "/health" -> {
-                    switch (method) {
-                        case "GET" -> response.send(exchange, 200, Map.of("status", "ok"));
-
-                        default -> methodNotAllowed(exchange, "GET");
-                    }
+                if (exchange.getResponseCode() == -1) {
+                    response.error(exchange, 500, "Internal server error");
                 }
-
-                default -> response.error(exchange, 404,"Route not found");
             }
+        }
+    }
+
+    private void route(HttpExchange exchange) throws IOException {
+        String path = exchange.getRequestURI().getPath();
+        String method = exchange.getRequestMethod();
+
+        switch (path) {
+            case "/health" -> {
+                switch (method) {
+                    case "GET" -> response.send(exchange, 200, Map.of("status", "ok"));
+
+                    default -> methodNotAllowed(exchange, "GET");
+                }
+            }
+
+            default -> response.error(exchange, 404,"Route not found");
         }
     }
 
