@@ -3,42 +3,50 @@ package service;
 import exception.NotFoundException;
 import exception.ValidationException;
 import model.Film;
+import model.Genre;
 import repository.FilmRepository;
+import repository.GenreRepository;
 
 import java.sql.SQLException;
 import java.util.List;
 
 public class FilmService {
-    private final FilmRepository repository;
+    private final FilmRepository filmRepository;
+    private final GenreRepository genreRepository;
 
-    public FilmService(FilmRepository repository) {
-        this.repository = repository;
+    public FilmService(FilmRepository filmRepository, GenreRepository genreRepository) {
+        this.filmRepository = filmRepository;
+        this.genreRepository = genreRepository;
     }
 
     public List<Film> findAll() throws SQLException {
-        return repository.findAll();
+        return filmRepository.findAll();
     }
 
     public Film findById(int filmId) throws SQLException {
-        return repository.findById(filmId)
+        return filmRepository.findById(filmId)
                 .orElseThrow(() -> new NotFoundException("Film not found"));
+    }
+
+    public List<Genre> findGenresByFilmId(int filmId) throws SQLException {
+        return genreRepository.findByFilmId(filmId);
     }
 
     public Film create(String title, Integer year, String description) throws SQLException {
         validate(title);
         validate(year);
-        return repository.create(title.strip(), year, clean(description));
+        return filmRepository.create(title.strip(), year, clean(description));
     }
 
     public Film update(int filmId, String title, Integer year, String description) throws SQLException {
         validate(title);
         validate(year);
-        return repository.update(filmId, title.strip(), year, clean(description))
+        return filmRepository.update(filmId, title.strip(), year, clean(description))
                 .orElseThrow(() -> new NotFoundException("Film not found"));
     }
 
     public void delete(int filmId) throws SQLException {
-        if (!repository.delete(filmId)) {
+        if (!filmRepository.delete(filmId)) {
             throw new NotFoundException("Film not found");
         }
     }

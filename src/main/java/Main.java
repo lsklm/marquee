@@ -1,3 +1,4 @@
+import handler.FilmHandler;
 import handler.GenreHandler;
 import http.ApiServer;
 import http.JsonRequest;
@@ -6,7 +7,9 @@ import http.Router;
 import infrastructure.DatabaseSchema;
 import infrastructure.JsonConfig;
 import infrastructure.SQLite;
+import repository.FilmRepository;
 import repository.GenreRepository;
+import service.FilmService;
 import service.GenreService;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -45,6 +48,11 @@ public class Main {
         GenreRepository genreRepository = new GenreRepository(database);
         GenreService genreService = new GenreService(genreRepository);
         GenreHandler genreHandler = new GenreHandler(genreService, response, request);
+
+        // Films
+        FilmRepository filmRepository = new FilmRepository(database);
+        FilmService filmService = new FilmService(filmRepository, genreRepository);
+        FilmHandler filmHandler = new FilmHandler(filmService, response, request);
 
         // HTTP
         Router router = new Router(response, genreHandler);
