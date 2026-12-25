@@ -81,6 +81,32 @@ public class FilmRepository {
         }
     }
 
+    public Optional<Film> update(int filmId, String title, int year, String description) throws SQLException {
+        String sql = """
+                UPDATE films
+                SET title = ?, year = ?, description = ?
+                WHERE film_id = ?
+                RETURNING film_id, title, year, description, created_at
+                """;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, title);
+            statement.setInt(2, year);
+            statement.setString(3, description);
+            statement.setInt(4, filmId);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(mapRow(rs));
+            }
+        }
+    }
+
     private Film mapRow(ResultSet rs) throws SQLException {
         return new Film(
                 rs.getInt("film_id"),
