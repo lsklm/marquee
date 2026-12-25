@@ -20,17 +20,36 @@ public class FilmService {
     }
 
     public Film findById(int filmId) throws SQLException {
-        return repository.findById(filmId).orElseThrow(() -> new NotFoundException("Film not found"));
+        return repository.findById(filmId)
+                .orElseThrow(() -> new NotFoundException("Film not found"));
     }
 
     public Film create(String title, Integer year, String description) throws SQLException {
+        validate(title);
+        validate(year);
+        return repository.create(title.strip(), year, clean(description));
+    }
+
+    public Film update(int filmId, String title, Integer year, String description) throws SQLException {
+        validate(title);
+        validate(year);
+        return repository.update(filmId, title.strip(), year, clean(description))
+                .orElseThrow(() -> new NotFoundException("Film not found"));
+    }
+
+    private void validate(String title) {
         if (title == null || title.isBlank()) {
             throw new ValidationException("Title is required");
         }
+    }
+
+    private void validate(Integer year) {
         if (year == null || year <= 0) {
             throw new ValidationException("Year must be a positive integer");
         }
-        String cleanDescription = description == null ? null : description.strip();
-        return repository.create(title.strip(), year, cleanDescription);
+    }
+
+    private String clean(String description) {
+        return description == null ? null : description.strip();
     }
 }
