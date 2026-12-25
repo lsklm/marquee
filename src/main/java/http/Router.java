@@ -2,15 +2,26 @@ package http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+import exception.ConflictException;
+import exception.NotFoundException;
+import exception.ValidationException;
+import handler.GenreHandler;
 
 import java.io.IOException;
+import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Router implements HttpHandler {
+    private static final Pattern GENRE_BY_ID = Pattern.compile("/genres/([0-9]+)");
     private final JsonResponse response;
+    private final GenreHandler genreHandler;
 
-    public Router(JsonResponse response) {
+    public Router(JsonResponse response, GenreHandler genreHandler) {
         this.response = response;
+        this.genreHandler = genreHandler;
     }
 
     @Override
@@ -18,6 +29,12 @@ public class Router implements HttpHandler {
         try (exchange) {
             try {
                 route(exchange);
+            } catch (ValidationException e) {
+                response.error(exchange, 400, "Validation failed", List.of(e.getMessage()));
+            } catch (ConflictException e) {
+                response.error(exchange, 409, e.getMessage());
+            } catch (NotFoundException e) {
+                response.error(exchange, 404, e.getMessage());
             } catch (Exception e) {
                 e.printStackTrace();
 
@@ -28,16 +45,41 @@ public class Router implements HttpHandler {
         }
     }
 
-    private void route(HttpExchange exchange) throws IOException {
+    private void route(HttpExchange exchange) throws IOException, SQLException {
         String path = exchange.getRequestURI().getPath();
         String method = exchange.getRequestMethod();
 
+        // Dynamic routes
+        Matcher genreMatcher = GENRE_BY_ID.matcher(path);
+
+        if (genreMatcher.matches()) {
+            switch (method) {
+                case "DELETE" -> {
+                    int genreId = parseId(genreMatcher.group(1));
+                    genreHandler.delete(exchange, genreId);
+                }
+
+                default -> methodNotAllowed(exchange, "DELETE");
+            }
+            return;
+        }
+
+        // Static routes
         switch (path) {
             case "/health" -> {
                 switch (method) {
                     case "GET" -> response.send(exchange, 200, Map.of("status", "ok"));
 
                     default -> methodNotAllowed(exchange, "GET");
+                }
+            }
+
+            case "/genres" -> {
+                switch (method) {
+                    case "GET" -> genreHandler.list(exchange);
+                    case "POST" -> genreHandler.create(exchange);
+
+                    default -> methodNotAllowed(exchange, "GET", "POST");
                 }
             }
 
@@ -50,5 +92,19 @@ public class Router implements HttpHandler {
                 .set("Allow", String.join(", ", allowedMethods));
 
         response.error(exchange, 405,"Method not allowed");
+    }
+
+    private int parseId(String value) {
+        try {
+            int id = Integer.parseInt(value);
+
+            if (id <= 0) {
+                throw new ValidationException("ID must be a positive integer");
+            }
+
+            return id;
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Invalid ID");
+        }
     }
 }

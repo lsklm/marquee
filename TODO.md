@@ -12,6 +12,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Configure Jackson to map snake_case fields and reject quoted or fractional integers and numeric or boolean values for text fields.
 - [x] Start the JDK HTTP server on port 8080, print the port and register a shutdown hook.
 - [ ] Verify the running server with `bash tests/health.sh` and check that Ctrl+C stops it.
+- [x] Wire the genre handler, service and repository through constructor injection.
 - [ ] Separate handlers (HTTP parsing and responses), services (validation and business rules) and repositories (direct SQL, no ORM). Keep calls flowing from handlers to services to repositories.
 - [x] Start a rerunnable curl collection in `tests/health.sh` with expected status codes for health and routing.
 - [ ] Extend the collection with requests and expected results as each catalogue route lands.
@@ -38,14 +39,15 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 ### 3. Implement shared HTTP behavior
 
 - [x] Match the path first (404 for unknown routes), then check the method (405 with Allow for unsupported methods on known routes).
-- [ ] Parse path IDs and decode query parameters. For routes expecting JSON, check body syntax and structure before calling the service. Validate fields and business rules before writing.
+- [x] Match numeric genre IDs and validate their range before deletion.
+- [ ] Parse remaining path IDs and decode query parameters. For routes expecting JSON, check body syntax and structure before calling the service. Validate fields and business rules before writing.
 - [x] Return JSON with the correct Content-Type. Use one error envelope everywhere, with the HTTP status as code and optional validation details.
 
 ```json
 {"error":{"code":400,"message":"Validation failed","details":["title is required","year must be a positive integer"]}}
 ```
 
-- [ ] Map malformed JSON, missing required fields, wrong types and invalid values to 400, missing resources to 404 and duplicates to 409.
+- [x] Map malformed JSON, missing required fields, wrong types and invalid values to 400, missing resources to 404 and duplicates to 409.
 - [x] Log unexpected exceptions and return a generic 500 response if headers have not been sent.
 - [x] Close HTTP exchanges on success and failure.
 - [ ] Close database resources on success and failure. Verify the next valid request succeeds after each error.
@@ -67,9 +69,9 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 
 ### 6. Build genre endpoints and associations
 
-- [ ] `POST /genres` requires a unique name. Return 409 on duplicate names.
-- [ ] `GET /genres` lists genres with their IDs and names.
-- [ ] `DELETE /genres/{id}` deletes a genre and cleans up its links.
+- [x] `POST /genres` requires a unique name. Return 409 on duplicate names.
+- [x] `GET /genres` lists genres with their IDs and names.
+- [x] `DELETE /genres/{id}` deletes a genre and cleans up its links.
 - [ ] `POST /films/{id}/genres` accepts `{"genre_id":5}`. Check both resources exist, create the link with 201 and return 409 on repeat assignment.
 - [ ] `DELETE /films/{id}/genres/{genre_id}` removes only that link and returns 204. Verify the change in film detail and list responses.
 
@@ -86,7 +88,9 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [ ] Extend `tests/health.sh` to check JSON bodies, Content-Type and the Allow header on 405 responses.
 - [ ] Document the base URL, setup, run order and cleanup. Capture generated IDs so requests can run repeatedly. Check status codes and bodies for every route.
 - [ ] Run film and screening CRUD end to end. Read back updates and confirm deleted resources return 404. Test ignored generated fields and incomplete film updates.
-- [ ] Create, list and delete genres. Assign and remove links. Check both duplicate cases return 409 and a screening referencing a missing film returns 404.
+- [x] Add `tests/genres.sh` for listing, creating and deleting genres, duplicate names, invalid input and route errors.
+- [ ] Run `bash tests/genres.sh` against a live test server and verify cleanup.
+- [ ] Assign and remove film-genre links. Check duplicate assignments return 409 and a screening referencing a missing film returns 404.
 - [ ] Compare every filter individually and in combination against known seed records. Check totals, default size, custom size, multiple pages, last partial page, out-of-range pages, zero, negative and nonnumeric inputs.
 - [ ] Check empty collections before seeding and no-match responses after seeding.
 - [ ] Exercise missing fields, wrong types, malformed JSON, invalid timestamps, unknown paths, unsupported methods and missing records. Assert the error envelope and matching code.
@@ -97,6 +101,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 ### 9. Prepare the repository and review
 
 - [ ] Verify a fresh checkout can build, start, seed and run the test collection using only the documented steps.
+- [x] Document the genre routes, request and response examples, status codes and test commands.
 - [ ] Document every route and method, parameters, request and response examples, success and error codes, and the default page size.
 - [ ] Add an ER diagram showing every table, column, type, constraint and relationship, including cardinality and cascade rules.
 - [ ] Explain why the API uses these routes, a shared error envelope, a many-to-many genre link table and a one-to-many film-to-screening relationship.

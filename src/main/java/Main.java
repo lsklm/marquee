@@ -1,7 +1,12 @@
+import handler.GenreHandler;
 import http.ApiServer;
+import http.JsonResponse;
+import http.Router;
 import infrastructure.DatabaseSchema;
 import infrastructure.JsonConfig;
 import infrastructure.SQLite;
+import repository.GenreRepository;
+import service.GenreService;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -32,8 +37,16 @@ public class Main {
         }
 
         JsonMapper mapper = JsonConfig.create();
+        JsonResponse response = new JsonResponse(mapper);
 
-        ApiServer server = new ApiServer(8080, mapper);
+        // Genres
+        GenreRepository genreRepository = new GenreRepository(database);
+        GenreService genreService = new GenreService(genreRepository);
+        GenreHandler genreHandler = new GenreHandler(genreService, response, mapper);
+
+        // HTTP
+        Router router = new Router(response, genreHandler);
+        ApiServer server = new ApiServer(8080, router);
 
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
 
