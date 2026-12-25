@@ -107,6 +107,20 @@ public class FilmRepository {
         }
     }
 
+    public boolean delete(int filmId) throws SQLException {
+        String sql = """
+                DELETE FROM films
+                WHERE film_id = ?
+                """;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, filmId);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     private Film mapRow(ResultSet rs) throws SQLException {
         return new Film(
                 rs.getInt("film_id"),
