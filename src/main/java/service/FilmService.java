@@ -37,6 +37,12 @@ public class FilmService {
                 .orElseThrow(() -> new NotFoundException("Film not found"));
     }
 
+    public void delete(int filmId) throws SQLException {
+        if (!repository.delete(filmId)) {
+            throw new NotFoundException("Film not found");
+        }
+    }
+
     private void validate(String title) {
         if (title == null || title.isBlank()) {
             throw new ValidationException("Title is required");
