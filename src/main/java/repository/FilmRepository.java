@@ -15,20 +15,40 @@ public class FilmRepository {
         this.database = database;
     }
 
-    public List<Film> findAll() throws SQLException {
+    public int count() throws SQLException {
         String sql = """
-                SELECT film_id, title, year, description, created_at
+                SELECT COUNT(*) AS total
                 FROM films
-                ORDER BY year DESC, film_id
                 """;
+
         try (Connection connection = database.getConnection();
              Statement statement = connection.createStatement();
              ResultSet rs = statement.executeQuery(sql)) {
 
+            rs.next();
+            return rs.getInt("total");
+        }
+    }
+
+    public List<Film> findAll(int limit, long offset) throws SQLException {
+        String sql = """
+                SELECT film_id, title, year, description, created_at
+                FROM films
+                ORDER BY year DESC, film_id
+                LIMIT ? OFFSET ?
+                """;
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, limit);
+            statement.setLong(2, offset);
+
             List<Film> films = new ArrayList<>();
 
-            while (rs.next()) {
-                films.add(mapRow(rs));
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    films.add(mapRow(rs));
+                }
             }
 
             return films;

@@ -9,6 +9,7 @@ import repository.GenreRepository;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
 public class FilmService {
     private final FilmRepository filmRepository;
@@ -19,8 +20,22 @@ public class FilmService {
         this.genreRepository = genreRepository;
     }
 
-    public List<Film> findAll() throws SQLException {
-        return filmRepository.findAll();
+    public int count() throws SQLException {
+        return filmRepository.count();
+    }
+
+    public List<Film> findAll(int page, int perPage) throws SQLException {
+        if (page < 1) {
+            throw new ValidationException("Page must be a positive integer");
+        }
+
+        if (perPage < 1 || perPage > 100) {
+            throw new ValidationException("Page size must be between 1 and 100");
+        }
+
+        long offset = (long) (page - 1) * perPage;
+
+        return filmRepository.findAll(perPage, offset);
     }
 
     public Film findById(int filmId) throws SQLException {
@@ -30,6 +45,10 @@ public class FilmService {
 
     public List<Genre> findGenresByFilmId(int filmId) throws SQLException {
         return genreRepository.findByFilmId(filmId);
+    }
+
+    public Map<Integer, List<Genre>> findGenresByFilmIds(List<Integer> filmIds) throws SQLException {
+        return genreRepository.findByFilmIds(filmIds);
     }
 
     public Film create(String title, Integer year, String description) throws SQLException {

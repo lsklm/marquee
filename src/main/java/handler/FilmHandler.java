@@ -1,17 +1,18 @@
 package handler;
 
 import com.sun.net.httpserver.HttpExchange;
-import dto.CreateFilmRequest;
-import dto.FilmResponse;
-import dto.UpdateFilmRequest;
+import dto.*;
 import http.JsonRequest;
 import http.JsonResponse;
 import model.Film;
+import model.Genre;
 import service.FilmService;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class FilmHandler {
     private final FilmService service;
@@ -25,9 +26,35 @@ public class FilmHandler {
     }
 
     public void list(HttpExchange exchange) throws SQLException, IOException {
-        List<Film> films = service.findAll();
+        int page = 1;
+        int perPage = 20;
 
-        response.send(exchange, 200, films);
+        List<Film> films = service.findAll(page, perPage);
+        List<Integer> filmIds = films.stream()
+                .map(Film::filmId)
+                .toList();
+        Map<Integer, List<Genre>> genresByFilmId = service.findGenresByFilmIds(filmIds);
+        List<FilmSummaryResponse> summaries = new ArrayList<>();
+
+        for (Film film : films) {
+            summaries.add(new FilmSummaryResponse(
+                    film.filmId(),
+                    film.title(),
+                    film.year(),
+                    film.createdAt(),
+                    genresByFilmId.getOrDefault(film.filmId(), List.of())
+            ));
+        }
+
+        int total = service.count();
+        FilmListResponse result = new FilmListResponse(
+                page,
+                perPage,
+                total,
+                summaries
+        );
+
+        response.send(exchange, 200, result);
     }
 
     public void getById(HttpExchange exchange, int filmId) throws SQLException, IOException {
