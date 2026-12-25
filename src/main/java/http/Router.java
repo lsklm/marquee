@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import exception.ConflictException;
 import exception.NotFoundException;
 import exception.ValidationException;
+import handler.FilmHandler;
 import handler.GenreHandler;
 
 import java.io.IOException;
@@ -16,12 +17,15 @@ import java.util.regex.Pattern;
 
 public class Router implements HttpHandler {
     private static final Pattern GENRE_BY_ID = Pattern.compile("/genres/([0-9]+)");
+    private static final Pattern FILM_BY_ID = Pattern.compile("/films/([0-9]+)");
     private final JsonResponse response;
     private final GenreHandler genreHandler;
+    private final FilmHandler filmHandler;
 
-    public Router(JsonResponse response, GenreHandler genreHandler) {
+    public Router(JsonResponse response, GenreHandler genreHandler, FilmHandler filmHandler) {
         this.response = response;
         this.genreHandler = genreHandler;
+        this.filmHandler = filmHandler;
     }
 
     @Override
@@ -51,16 +55,26 @@ public class Router implements HttpHandler {
 
         // Dynamic routes
         Matcher genreMatcher = GENRE_BY_ID.matcher(path);
+        Matcher filmMatcher = FILM_BY_ID.matcher(path);
 
         if (genreMatcher.matches()) {
             switch (method) {
-                case "DELETE" -> {
-                    int genreId = parseId(genreMatcher.group(1));
-                    genreHandler.delete(exchange, genreId);
-                }
+                case "DELETE" -> genreHandler.delete(exchange, parseId(genreMatcher.group(1)));
 
                 default -> methodNotAllowed(exchange, "DELETE");
             }
+            return;
+        }
+
+        if (filmMatcher.matches()) {
+            switch (method) {
+                case "GET" -> filmHandler.getById(exchange, parseId(filmMatcher.group(1)));
+                case "PUT" -> filmHandler.update(exchange, parseId(filmMatcher.group(1)));
+                case "DELETE" -> filmHandler.delete(exchange, parseId(filmMatcher.group(1)));
+
+                default -> methodNotAllowed(exchange, "GET", "PUT", "DELETE");
+            }
+
             return;
         }
 
@@ -78,6 +92,15 @@ public class Router implements HttpHandler {
                 switch (method) {
                     case "GET" -> genreHandler.list(exchange);
                     case "POST" -> genreHandler.create(exchange);
+
+                    default -> methodNotAllowed(exchange, "GET", "POST");
+                }
+            }
+
+            case "/films" -> {
+                switch (method) {
+                    case "GET" -> filmHandler.list(exchange);
+                    case "POST" -> filmHandler.create(exchange);
 
                     default -> methodNotAllowed(exchange, "GET", "POST");
                 }

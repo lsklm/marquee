@@ -24,6 +24,12 @@ public class FilmHandler {
         this.request = request;
     }
 
+    public void list(HttpExchange exchange) throws SQLException, IOException {
+        List<Film> films = service.findAll();
+
+        response.send(exchange, 200, films);
+    }
+
     public void getById(HttpExchange exchange, int filmId) throws SQLException, IOException {
         Film film = service.findById(filmId);
 

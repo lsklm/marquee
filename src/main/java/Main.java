@@ -55,7 +55,7 @@ public class Main {
         FilmHandler filmHandler = new FilmHandler(filmService, response, request);
 
         // HTTP
-        Router router = new Router(response, genreHandler);
+        Router router = new Router(response, genreHandler, filmHandler);
         ApiServer server = new ApiServer(8080, router);
 
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
