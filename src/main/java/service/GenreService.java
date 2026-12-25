@@ -1,6 +1,7 @@
 package service;
 
 import exception.ConflictException;
+import exception.NotFoundException;
 import exception.ValidationException;
 import model.Genre;
 import org.sqlite.SQLiteErrorCode;
@@ -34,6 +35,12 @@ public class GenreService {
             }
 
             throw e;
+        }
+    }
+
+    public void delete(int genreId) throws SQLException {
+        if (!repository.delete(genreId)) {
+            throw new NotFoundException("Genre not found");
         }
     }
 }

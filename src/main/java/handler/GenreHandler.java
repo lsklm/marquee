@@ -50,4 +50,9 @@ public class GenreHandler {
 
         response.send(exchange, 201, genre);
     }
+
+    public void delete(HttpExchange exchange, int genreId) throws SQLException, IOException {
+        service.delete(genreId);
+        response.noContent(exchange);
+    }
 }

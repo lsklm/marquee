@@ -11,8 +11,11 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Router implements HttpHandler {
+    private static final Pattern GENRE_BY_ID = Pattern.compile("/genres/([0-9]+)");
     private final JsonResponse response;
     private final GenreHandler genreHandler;
 
@@ -46,6 +49,22 @@ public class Router implements HttpHandler {
         String path = exchange.getRequestURI().getPath();
         String method = exchange.getRequestMethod();
 
+        // Dynamic routes
+        Matcher genreMatcher = GENRE_BY_ID.matcher(path);
+
+        if (genreMatcher.matches()) {
+            switch (method) {
+                case "DELETE" -> {
+                    int genreId = parseId(genreMatcher.group(1));
+                    genreHandler.delete(exchange, genreId);
+                }
+
+                default -> methodNotAllowed(exchange, "DELETE");
+            }
+            return;
+        }
+
+        // Static routes
         switch (path) {
             case "/health" -> {
                 switch (method) {
@@ -73,5 +92,19 @@ public class Router implements HttpHandler {
                 .set("Allow", String.join(", ", allowedMethods));
 
         response.error(exchange, 405,"Method not allowed");
+    }
+
+    private int parseId(String value) {
+        try {
+            int id = Integer.parseInt(value);
+
+            if (id <= 0) {
+                throw new ValidationException("ID must be a positive integer");
+            }
+
+            return id;
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Invalid ID");
+        }
     }
 }
