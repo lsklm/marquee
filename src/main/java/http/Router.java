@@ -2,15 +2,19 @@ package http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+import handler.GenreHandler;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Map;
 
 public class Router implements HttpHandler {
     private final JsonResponse response;
+    private final GenreHandler genreHandler;
 
-    public Router(JsonResponse response) {
+    public Router(JsonResponse response, GenreHandler genreHandler) {
         this.response = response;
+        this.genreHandler = genreHandler;
     }
 
     @Override
@@ -28,7 +32,7 @@ public class Router implements HttpHandler {
         }
     }
 
-    private void route(HttpExchange exchange) throws IOException {
+    private void route(HttpExchange exchange) throws IOException, SQLException {
         String path = exchange.getRequestURI().getPath();
         String method = exchange.getRequestMethod();
 
@@ -36,6 +40,14 @@ public class Router implements HttpHandler {
             case "/health" -> {
                 switch (method) {
                     case "GET" -> response.send(exchange, 200, Map.of("status", "ok"));
+
+                    default -> methodNotAllowed(exchange, "GET");
+                }
+            }
+
+            case "/genres" -> {
+                switch (method) {
+                    case "GET" -> genreHandler.list(exchange);
 
                     default -> methodNotAllowed(exchange, "GET");
                 }

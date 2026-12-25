@@ -9,12 +9,8 @@ import java.net.InetSocketAddress;
 public class ApiServer {
     private final HttpServer server;
 
-    public ApiServer(int port, JsonMapper mapper) throws IOException {
+    public ApiServer(int port, Router router) throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
-
-        JsonResponse response = new JsonResponse(mapper);
-        Router router = new Router(response);
-
         server.createContext("/", router);
     }
 
