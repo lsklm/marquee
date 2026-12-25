@@ -57,6 +57,30 @@ public class FilmRepository {
         }
     }
 
+    public Film create(String title, int year, String description) throws SQLException {
+        String sql = """
+                INSERT INTO films (title, year, description)
+                VALUES (?, ?, ?)
+                RETURNING film_id, title, year, description, created_at
+                """;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, title);
+            statement.setInt(2, year);
+            statement.setString(3, description);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Unable to create film");
+                }
+
+                return mapRow(rs);
+            }
+        }
+    }
+
     private Film mapRow(ResultSet rs) throws SQLException {
         return new Film(
                 rs.getInt("film_id"),
