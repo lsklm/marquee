@@ -26,7 +26,7 @@ Install JDK 21 and Maven. Maven downloads SQLite JDBC and Jackson Databind using
 From the project root, compile and run the application with the default database:
 
 ```sh
-mvn compile exec:java -Dexec.mainClass=Main
+mvn compile exec:java
 ```
 
 A successful run creates missing tables in one transaction and preserves existing records. It does not load test data automatically.
@@ -122,7 +122,7 @@ sqlite3 -bail data/marquee-test.db ".read src/main/resources/schema.sql" ".read 
 Run the application against the seeded catalogue:
 
 ```sh
-mvn compile exec:java -Dexec.mainClass=Main -Dexec.args=data/marquee-test.db
+mvn compile exec:java -Dexec.args=data/marquee-test.db
 ```
 
 ### Verify the test data
