@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTTP server currently exposes `GET /health`. Film, genre and screening endpoints are still in development.
+Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The server supports health checks and listing, creating and deleting genres. Film, screening and film-genre routes are still in development.
 
 ## Progress
 
@@ -14,7 +14,8 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTT
 - [x] Configure Jackson for snake_case field names and strict input types.
 - [x] Start the HTTP server and handle exact paths, allowed methods and JSON errors.
 - [x] Add seven curl checks for the health endpoint and routing.
-- [ ] Implement catalogue endpoints and request validation.
+- [x] Implement genre listing, creation and deletion with validation and curl tests.
+- [ ] Implement films, screenings and film-genre associations.
 - [ ] Extend the tests and documentation to cover every endpoint.
 
 See [TODO.md](TODO.md) for the full checklist.
@@ -63,6 +64,52 @@ Errors use a shared JSON structure. For example, `POST /health` returns:
 
 The error code matches the HTTP status. Validation errors can include a nonempty `details` array. If an unexpected exception occurs before headers are sent, the router returns 500 with the message `Internal server error` and logs the exception on the server.
 
+## Genres
+
+### Create a genre
+
+```sh
+curl -i -X POST http://localhost:8080/genres \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Adventure"}'
+```
+
+A successful request returns **201 Created** with a generated ID. For example, on an empty database:
+
+```json
+{"genre_id":1,"name":"Adventure"}
+```
+
+The service trims surrounding whitespace. Missing, blank or non-string names and malformed JSON return **400**. Duplicate names return **409**, including ASCII case variants such as `adventure` and `Adventure`.
+
+### List genres
+
+```sh
+curl -i http://localhost:8080/genres
+```
+
+**200 OK** returns all genres ordered by name. An empty catalogue returns `[]`. After the example above, the list contains one item:
+
+```json
+[{"genre_id":1,"name":"Adventure"}]
+```
+
+### Delete a genre
+
+Replace `1` with the ID returned when you created your test genre. Deletion also removes that genre's links to films and preserves the films.
+
+```sh
+curl -i -X DELETE http://localhost:8080/genres/1
+```
+
+Success returns **204 No Content** with an empty body. Repeating the request returns **404** if the ID is still absent:
+
+```json
+{"error":{"code":404,"message":"Genre not found"}}
+```
+
+The ID path segment must contain only digits. Zero and values above 2147483647 return **400** on deletion. Nonnumeric segments and trailing slashes return **404**. Unsupported methods return **405** with `Allow: GET, POST` on `/genres` or `Allow: DELETE` on `/genres/{id}`.
+
 ## Run the HTTP tests
 
 With Bash and curl installed, run [the health script](tests/health.sh) from the project root while the server is running:
@@ -73,10 +120,19 @@ bash tests/health.sh
 
 The script checks the seven HTTP status codes above. It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
 
-To test a server already running at a different address, override the client URL:
+The [genre script](tests/genres.sh) also requires `jq`. Use a [test database](#load-the-test-catalogue) with no concurrent writers. Seed data is optional.
+
+```sh
+bash tests/genres.sh
+```
+
+The script creates a temporary genre, captures its ID and deletes it. Its 18 requests check success and error responses, including duplicate names, invalid JSON, route matching and the empty deletion response. It exits on the first failure and attempts cleanup. A successful run prints `All genre tests passed.`
+
+Both scripts accept a `BASE_URL` override for a server already running at a different address:
 
 ```sh
 BASE_URL=http://localhost:9090 bash tests/health.sh
+BASE_URL=http://localhost:9090 bash tests/genres.sh
 ```
 
 ## JSON handling
@@ -91,7 +147,7 @@ BASE_URL=http://localhost:9090 bash tests/health.sh
 | `"year": "2023"` | Integer | Rejected |
 | `"year": 2023.5` | Integer | Rejected |
 
-The service layer will check business rules such as positive years. HTTP handlers will return `400` for invalid input.
+For genre creation, the handler parses the request, the service validates the name and the repository binds it to a prepared SQL statement. The router maps validation errors to HTTP 400.
 
 ## Database
 
