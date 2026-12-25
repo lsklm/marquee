@@ -1,5 +1,6 @@
 import handler.GenreHandler;
 import http.ApiServer;
+import http.JsonRequest;
 import http.JsonResponse;
 import http.Router;
 import infrastructure.DatabaseSchema;
@@ -38,11 +39,12 @@ public class Main {
 
         JsonMapper mapper = JsonConfig.create();
         JsonResponse response = new JsonResponse(mapper);
+        JsonRequest request = new JsonRequest(mapper);
 
         // Genres
         GenreRepository genreRepository = new GenreRepository(database);
         GenreService genreService = new GenreService(genreRepository);
-        GenreHandler genreHandler = new GenreHandler(genreService, response, mapper);
+        GenreHandler genreHandler = new GenreHandler(genreService, response, request);
 
         // HTTP
         Router router = new Router(response, genreHandler);
