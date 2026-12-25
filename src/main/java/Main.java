@@ -42,7 +42,7 @@ public class Main {
         // Genres
         GenreRepository genreRepository = new GenreRepository(database);
         GenreService genreService = new GenreService(genreRepository);
-        GenreHandler genreHandler = new GenreHandler(genreService, response);
+        GenreHandler genreHandler = new GenreHandler(genreService, response, mapper);
 
         // HTTP
         Router router = new Router(response, genreHandler);

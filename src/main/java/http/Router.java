@@ -2,10 +2,14 @@ package http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+import exception.ConflictException;
+import exception.NotFoundException;
+import exception.ValidationException;
 import handler.GenreHandler;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 
 public class Router implements HttpHandler {
@@ -22,6 +26,12 @@ public class Router implements HttpHandler {
         try (exchange) {
             try {
                 route(exchange);
+            } catch (ValidationException e) {
+                response.error(exchange, 400, "Validation failed", List.of(e.getMessage()));
+            } catch (ConflictException e) {
+                response.error(exchange, 409, e.getMessage());
+            } catch (NotFoundException e) {
+                response.error(exchange, 404, e.getMessage());
             } catch (Exception e) {
                 e.printStackTrace();
 
@@ -48,8 +58,9 @@ public class Router implements HttpHandler {
             case "/genres" -> {
                 switch (method) {
                     case "GET" -> genreHandler.list(exchange);
+                    case "POST" -> genreHandler.create(exchange);
 
-                    default -> methodNotAllowed(exchange, "GET");
+                    default -> methodNotAllowed(exchange, "GET", "POST");
                 }
             }
 

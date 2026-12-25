@@ -3,10 +3,7 @@ package repository;
 import infrastructure.SQLite;
 import model.Genre;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +32,26 @@ public class GenreRepository {
             }
 
             return genres;
+        }
+    }
+
+    public Genre create(String name) throws SQLException {
+        String sql = """
+                INSERT INTO genres (name)
+                VALUES (?)
+                RETURNING genre_id, name
+                """;
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, name);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Unable to create genre");
+                }
+                return new Genre(rs.getInt("genre_id"), rs.getString("name"));
+            }
         }
     }
 }
