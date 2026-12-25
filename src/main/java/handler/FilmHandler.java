@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import dto.*;
 import http.JsonRequest;
 import http.JsonResponse;
+import http.QueryParams;
 import model.Film;
 import model.Genre;
 import service.FilmService;
@@ -26,8 +27,10 @@ public class FilmHandler {
     }
 
     public void list(HttpExchange exchange) throws SQLException, IOException {
-        int page = 1;
-        int perPage = 20;
+        QueryParams params = new QueryParams(exchange);
+
+        int page = params.getInt("page", 1);
+        int perPage = params.getInt("per_page", 20);
 
         List<Film> films = service.findAll(page, perPage);
         List<Integer> filmIds = films.stream()
