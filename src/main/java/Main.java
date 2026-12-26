@@ -43,6 +43,7 @@ public class Main {
             DatabaseSchema.initialize(connection);
         }
 
+        // JSON
         JsonMapper mapper = JsonConfig.create();
         JsonResponse response = new JsonResponse(mapper);
         JsonRequest request = new JsonRequest(mapper);
@@ -66,8 +67,10 @@ public class Main {
         Router router = new Router(response, genreHandler, filmHandler, filmGenreHandler);
         ApiServer server = new ApiServer(8080, router);
 
+        // Shutdown hook
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
 
+        // Start server
         server.start();
     }
 }
