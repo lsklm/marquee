@@ -1,0 +1,93 @@
+package service;
+
+import exception.NotFoundException;
+import exception.ValidationException;
+import model.Film;
+import model.FilmFilter;
+import model.Genre;
+import repository.FilmRepository;
+import repository.GenreRepository;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+
+public class FilmService {
+    private final FilmRepository filmRepository;
+    private final GenreRepository genreRepository;
+
+    public FilmService(FilmRepository filmRepository, GenreRepository genreRepository) {
+        this.filmRepository = filmRepository;
+        this.genreRepository = genreRepository;
+    }
+
+    public int count(FilmFilter filter) throws SQLException {
+        return filmRepository.count(filter);
+    }
+
+    public List<Film> findAll(FilmFilter filter, int page, int perPage) throws SQLException {
+        if (page < 1) {
+            throw new ValidationException("Page must be a positive integer");
+        }
+
+        if (perPage < 1 || perPage > 100) {
+            throw new ValidationException("Page size must be between 1 and 100");
+        }
+
+        long offset = (long) (page - 1) * perPage;
+
+        if (filter.year() != null) {
+            validate(filter.year());
+        }
+
+        return filmRepository.findAll(filter, perPage, offset);
+    }
+
+    public Film findById(int filmId) throws SQLException {
+        return filmRepository.findById(filmId)
+                .orElseThrow(() -> new NotFoundException("Film not found"));
+    }
+
+    public List<Genre> findGenresByFilmId(int filmId) throws SQLException {
+        return genreRepository.findByFilmId(filmId);
+    }
+
+    public Map<Integer, List<Genre>> findGenresByFilmIds(List<Integer> filmIds) throws SQLException {
+        return genreRepository.findByFilmIds(filmIds);
+    }
+
+    public Film create(String title, Integer year, String description) throws SQLException {
+        validate(title);
+        validate(year);
+        return filmRepository.create(title.strip(), year, clean(description));
+    }
+
+    public Film update(int filmId, String title, Integer year, String description) throws SQLException {
+        validate(title);
+        validate(year);
+        return filmRepository.update(filmId, title.strip(), year, clean(description))
+                .orElseThrow(() -> new NotFoundException("Film not found"));
+    }
+
+    public void delete(int filmId) throws SQLException {
+        if (!filmRepository.delete(filmId)) {
+            throw new NotFoundException("Film not found");
+        }
+    }
+
+    private void validate(String title) {
+        if (title == null || title.isBlank()) {
+            throw new ValidationException("Title is required");
+        }
+    }
+
+    private void validate(Integer year) {
+        if (year == null || year <= 0) {
+            throw new ValidationException("Year must be a positive integer");
+        }
+    }
+
+    private String clean(String description) {
+        return description == null ? null : description.strip();
+    }
+}

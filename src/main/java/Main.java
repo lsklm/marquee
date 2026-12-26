@@ -1,11 +1,15 @@
+import handler.FilmHandler;
 import handler.GenreHandler;
 import http.ApiServer;
+import http.JsonRequest;
 import http.JsonResponse;
 import http.Router;
 import infrastructure.DatabaseSchema;
 import infrastructure.JsonConfig;
 import infrastructure.SQLite;
+import repository.FilmRepository;
 import repository.GenreRepository;
+import service.FilmService;
 import service.GenreService;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -38,14 +42,20 @@ public class Main {
 
         JsonMapper mapper = JsonConfig.create();
         JsonResponse response = new JsonResponse(mapper);
+        JsonRequest request = new JsonRequest(mapper);
 
         // Genres
         GenreRepository genreRepository = new GenreRepository(database);
         GenreService genreService = new GenreService(genreRepository);
-        GenreHandler genreHandler = new GenreHandler(genreService, response, mapper);
+        GenreHandler genreHandler = new GenreHandler(genreService, response, request);
+
+        // Films
+        FilmRepository filmRepository = new FilmRepository(database);
+        FilmService filmService = new FilmService(filmRepository, genreRepository);
+        FilmHandler filmHandler = new FilmHandler(filmService, response, request);
 
         // HTTP
-        Router router = new Router(response, genreHandler);
+        Router router = new Router(response, genreHandler, filmHandler);
         ApiServer server = new ApiServer(8080, router);
 
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
