@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The server supports health checks, films and genres. Screening routes and endpoints for assigning and removing genres are still in development.
+Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The server supports health checks, films, genres and film-genre associations. Screening routes are still in development.
 
 ## Progress
 
@@ -16,7 +16,8 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The ser
 - [x] Add seven curl checks for the health endpoint and routing.
 - [x] Implement genre listing, creation and deletion with validation and curl tests.
 - [x] Create, retrieve, update and delete films. Filter and paginate film lists with nested genres.
-- [ ] Implement screenings and film-genre associations.
+- [x] Assign and remove genres and show changes in film details and lists.
+- [ ] Implement screening endpoints.
 - [ ] Extend the tests and documentation to cover every endpoint.
 
 See [TODO.md](TODO.md) for the full checklist.
@@ -199,14 +200,57 @@ curl -i -X DELETE "http://localhost:8080/films/$film_id"
 | 404 | Unknown film ID or unmatched path, including a nonnumeric ID |
 | 405 | Unsupported method. The Allow header lists GET and POST for `/films`, or GET, PUT and DELETE for `/films/{id}`. |
 
+## Film-genre associations
+
+A film can have several genres, and each genre can belong to many films. The API manages each link separately so you can change one assignment without replacing the others.
+
+### Assign a genre
+
+`POST /films/{id}/genres` links an existing genre to an existing film. On a fresh [seeded database](#load-the-test-catalogue), film 1 has Action and Comedy. This example adds Science Fiction (genre 3).
+
+```sh
+curl -i -X POST http://localhost:8080/films/1/genres \
+  -H 'Content-Type: application/json' \
+  -d '{"genre_id":3}'
+```
+
+**201 Created** returns the two IDs that identify the link.
+
+```json
+{"film_id":1,"genre_id":3}
+```
+
+Check the updated `genres` array in both the detail and list responses.
+
+```sh
+curl -sS http://localhost:8080/films/1 | jq '.genres'
+curl -sS 'http://localhost:8080/films?title=Invisible' | jq '.films[] | select(.film_id == 1) | .genres'
+```
+
+### Remove a genre from a film
+
+`DELETE /films/{id}/genres/{genre_id}` returns **204 No Content** with an empty body. Run this after the example above to restore the original assignments. The film, the genre and all other links remain intact.
+
+```sh
+curl -i -X DELETE http://localhost:8080/films/1/genres/3
+```
+
+| Status | When it occurs |
+| --- | --- |
+| 400 | Malformed JSON, missing or invalid `genre_id`, or a numeric path ID outside the positive Java integer range |
+| 404 | Assignment references a missing film or genre, or the link to remove does not exist |
+| 405 | Unsupported method. The Allow header lists POST for the collection or DELETE for an individual link. |
+| 409 | The genre is already assigned to the film |
+
 ## Run the HTTP tests
 
-The health, genre and seeded film tests all passed against a running server on December 26, 2026. To repeat that run, start the server with the [seeded database](#load-the-test-catalogue) and run these commands from the project root in another terminal. They require Bash, curl and jq.
+To run all four suites, start the server with the [seeded database](#load-the-test-catalogue) and run these commands from the project root in another terminal. They require Bash, curl and jq.
 
 ```sh
 bash tests/health.sh
 bash tests/genres.sh
 bash tests/films.sh --seeded
+bash tests/film-genres.sh
 ```
 
 The [health script](tests/health.sh) checks the seven HTTP status codes listed under [Check the server](#check-the-server). It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
@@ -231,12 +275,19 @@ bash tests/films.sh --seeded
 
 Both modes create a temporary film, capture its ID, read it back, update it and delete it. They check validation errors, missing films, headers and pagination. The script stops on failure and attempts cleanup. Seeded mode also checks page boundaries, individual and combined filters, and nested genres. Run it on a fresh [seeded database](#load-the-test-catalogue) before changing any seed records.
 
-All three scripts accept a `BASE_URL` override for a server already running at a different address:
+The [film-genre script](tests/film-genres.sh) works with an empty or seeded test database. It creates a film and two genres, checks assignment, duplicate rejection and removal, then verifies that unrelated links survive. It also checks error responses and attempts cleanup on failure. Run it without concurrent writers.
+
+```sh
+bash tests/film-genres.sh
+```
+
+All four scripts accept a `BASE_URL` override for a server already running at a different address:
 
 ```sh
 BASE_URL=http://localhost:9090 bash tests/health.sh
 BASE_URL=http://localhost:9090 bash tests/genres.sh
 BASE_URL=http://localhost:9090 bash tests/films.sh
+BASE_URL=http://localhost:9090 bash tests/film-genres.sh
 ```
 
 ## JSON handling

@@ -42,7 +42,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Match the path first (404 for unknown routes), then check the method (405 with Allow for unsupported methods on known routes).
 - [x] Match numeric genre IDs and validate their range before deletion.
 - [x] Parse film IDs, decode filter and pagination parameters and validate film request bodies.
-- [ ] Parse screening and association IDs. For routes expecting JSON, check body syntax and structure before calling the service. Validate fields and business rules before writing.
+- [x] Parse film and genre IDs for association routes and validate the assignment request body.
+- [ ] Parse screening IDs. For routes expecting JSON, check body syntax and structure before calling the service. Validate fields and business rules before writing.
 - [x] Return JSON with the correct Content-Type. Use one error envelope everywhere, with the HTTP status as code and optional validation details.
 
 ```json
@@ -77,8 +78,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] `POST /genres` requires a unique name. Return 409 on duplicate names.
 - [x] `GET /genres` lists genres with their IDs and names.
 - [x] `DELETE /genres/{id}` deletes a genre and cleans up its links.
-- [ ] `POST /films/{id}/genres` accepts `{"genre_id":5}`. Check both resources exist, create the link with 201 and return 409 on repeat assignment.
-- [ ] `DELETE /films/{id}/genres/{genre_id}` removes only that link and returns 204. Verify the change in film detail and list responses.
+- [x] `POST /films/{id}/genres` accepts `{"genre_id":5}`. Check both resources exist, create the link with 201 and return 409 on repeat assignment.
+- [x] `DELETE /films/{id}/genres/{genre_id}` removes only that link and returns 204. Verify the change in film detail and list responses.
 
 ### 7. Build screening endpoints
 
@@ -98,7 +99,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [ ] Run screening CRUD end to end. Read back updates and confirm deleted screenings return 404.
 - [x] Add `tests/genres.sh` for listing, creating and deleting genres, duplicate names, invalid input and route errors.
 - [x] Run `bash tests/genres.sh` against a live test server and verify cleanup.
-- [ ] Assign and remove film-genre links. Check duplicate assignments return 409 and a screening referencing a missing film returns 404.
+- [x] Run `bash tests/film-genres.sh` against a live server to check assignment, duplicate rejection, removal and preservation of other links.
+- [ ] Verify a screening referencing a missing film returns 404.
 - [ ] Compare every filter individually and in combination against known seed records. Check totals, default size, custom size, multiple pages, last partial page, out-of-range pages, zero, negative and nonnumeric inputs.
 - [ ] Check empty collections before seeding and no-match responses after seeding.
 - [ ] Exercise missing fields, wrong types, malformed JSON, invalid timestamps, unknown paths, unsupported methods and missing records. Assert the error envelope and matching code.
@@ -109,7 +111,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 ### 9. Prepare the repository and review
 
 - [ ] Verify a fresh checkout can build, start, seed and run the test collection using only the documented steps.
-- [x] Document the film and genre routes, request and response examples, status codes and test commands.
+- [x] Document film, genre and film-genre routes, request and response examples, status codes and test commands.
 - [ ] Document every route and method, parameters, request and response examples, success and error codes, and the default page size.
 - [ ] Add an ER diagram showing every table, column, type, constraint and relationship, including cardinality and cascade rules.
 - [ ] Explain why the API uses these routes, a shared error envelope, a many-to-many genre link table and a one-to-many film-to-screening relationship.
