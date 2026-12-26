@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The server supports health checks and listing, creating and deleting genres. Film, screening and film-genre routes are still in development.
+Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The server supports health checks, films and genres. Screening routes and endpoints for assigning and removing genres are still in development.
 
 ## Progress
 
@@ -15,7 +15,8 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The ser
 - [x] Start the HTTP server and handle exact paths, allowed methods and JSON errors.
 - [x] Add seven curl checks for the health endpoint and routing.
 - [x] Implement genre listing, creation and deletion with validation and curl tests.
-- [ ] Implement films, screenings and film-genre associations.
+- [x] Create, retrieve, update and delete films. Filter and paginate film lists with nested genres.
+- [ ] Implement screenings and film-genre associations.
 - [ ] Extend the tests and documentation to cover every endpoint.
 
 See [TODO.md](TODO.md) for the full checklist.
@@ -110,6 +111,94 @@ Success returns **204 No Content** with an empty body. Repeating the request ret
 
 The ID path segment must contain only digits. Zero and values above 2147483647 return **400** on deletion. Nonnumeric segments and trailing slashes return **404**. Unsupported methods return **405** with `Allow: GET, POST` on `/genres` or `Allow: DELETE` on `/genres/{id}`.
 
+## Films
+
+### List and filter films
+
+`GET /films` returns **200 OK**. The server applies all supplied filters together, then sorts by year descending and film ID ascending. Each film appears once with all its genres, even when filtering by one genre. List entries omit the description.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `title` | Literal substring, ignoring ASCII case | Any title |
+| `year` | Exact positive integer | Any year |
+| `genre` | Exact genre name, ignoring ASCII case | Any genre |
+| `page` | Page number starting at 1 | 1 |
+| `per_page` | Number of films per page, from 1 to 100 | 20 |
+
+```sh
+curl -sS 'http://localhost:8080/films?page=2&per_page=5'
+curl -sS 'http://localhost:8080/films?genre=Horror&year=1982&title=Thing'
+```
+
+The second query matches one film in the [seed catalogue](#load-the-test-catalogue). Timestamps vary with the seed import time.
+
+```json
+{
+  "page": 1,
+  "per_page": 20,
+  "total": 1,
+  "films": [
+    {
+      "film_id": 11,
+      "title": "The Thing",
+      "year": 1982,
+      "created_at": "2025-09-15T10:30:00Z",
+      "genres": [{"genre_id": 4, "name": "Horror"}, {"genre_id": 3, "name": "Science Fiction"}]
+    }
+  ]
+}
+```
+
+`total` counts all matches before pagination. No matches give `total: 0` and `films: []`. A page beyond the last result also returns an empty array and keeps the full matching total.
+
+### Create and retrieve a film
+
+`POST /films` requires a nonblank string title and a positive integer year. The description is optional. The server ignores client-supplied `film_id` and `created_at`. These examples use Bash and jq to capture the generated ID for subsequent requests.
+
+```sh
+film=$(curl -fsS http://localhost:8080/films \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Test Screening","year":2024}')
+film_id=$(jq -er '.film_id' <<< "$film")
+curl -i "http://localhost:8080/films/$film_id"
+```
+
+Creation returns **201 Created**. The subsequent `GET /films/{id}` returns **200 OK** with the same full record, for example:
+
+```json
+{"film_id":26,"title":"Test Screening","year":2024,"description":null,"created_at":"2025-09-15T10:30:00Z","genres":[]}
+```
+
+### Update and delete a film
+
+`PUT /films/{id}` requires all three mutable fields. Supply `"description": null` to clear the description. Omitting it returns **400**.
+
+```sh
+curl -i -X PUT "http://localhost:8080/films/$film_id" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Test Screening","year":2025,"description":"Revised cut"}'
+```
+
+The **200 OK** response preserves the ID and creation time:
+
+```json
+{"film_id":26,"title":"Test Screening","year":2025,"description":"Revised cut","created_at":"2025-09-15T10:30:00Z","genres":[]}
+```
+
+`DELETE /films/{id}` returns **204 No Content** with an empty body. It removes the film, its screenings and its genre links. The genres remain available to other films.
+
+```sh
+curl -i -X DELETE "http://localhost:8080/films/$film_id"
+```
+
+### Film errors
+
+| Status | When it occurs |
+| --- | --- |
+| 400 | Malformed JSON, missing required fields, invalid field types, invalid numeric query values or an ID outside the positive Java integer range on a numeric route |
+| 404 | Unknown film ID or unmatched path, including a nonnumeric ID |
+| 405 | Unsupported method. The Allow header lists GET and POST for `/films`, or GET, PUT and DELETE for `/films/{id}`. |
+
 ## Run the HTTP tests
 
 With Bash and curl installed, run [the health script](tests/health.sh) from the project root while the server is running:
@@ -128,11 +217,24 @@ bash tests/genres.sh
 
 The script creates a temporary genre, captures its ID and deletes it. Its 18 requests check success and error responses, including duplicate names, invalid JSON, route matching and the empty deletion response. It exits on the first failure and attempts cleanup. A successful run prints `All genre tests passed.`
 
-Both scripts accept a `BASE_URL` override for a server already running at a different address:
+The [film script](tests/films.sh) requires Bash, curl and jq. Use a test database without concurrent writers. Choose one mode:
+
+```sh
+# Any starting catalogue, including an empty one
+bash tests/films.sh
+
+# Additional checks against the original seed data
+bash tests/films.sh --seeded
+```
+
+Both modes create a temporary film, capture its ID, read it back, update it and delete it. They check validation errors, missing films, headers and pagination. The script stops on failure and attempts cleanup. Seeded mode also checks page boundaries, individual and combined filters, and nested genres. Run it on a fresh [seeded database](#load-the-test-catalogue) before changing any seed records.
+
+All three scripts accept a `BASE_URL` override for a server already running at a different address:
 
 ```sh
 BASE_URL=http://localhost:9090 bash tests/health.sh
 BASE_URL=http://localhost:9090 bash tests/genres.sh
+BASE_URL=http://localhost:9090 bash tests/films.sh
 ```
 
 ## JSON handling
