@@ -1,7 +1,10 @@
 package repository;
 
+import exception.ConflictException;
 import infrastructure.SQLite;
 import model.Genre;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 import java.sql.*;
 import java.util.*;
@@ -114,6 +117,12 @@ public class GenreRepository {
                     throw new SQLException("Unable to create genre");
                 }
                 return mapRow(rs);
+            } catch (SQLiteException e) {
+                if (e.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE) {
+                    throw new ConflictException("Genre already exists");
+                }
+
+                throw e;
             }
         }
     }

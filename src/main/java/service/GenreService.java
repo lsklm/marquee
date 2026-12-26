@@ -1,11 +1,8 @@
 package service;
 
-import exception.ConflictException;
 import exception.NotFoundException;
 import exception.ValidationException;
 import model.Genre;
-import org.sqlite.SQLiteErrorCode;
-import org.sqlite.SQLiteException;
 import repository.GenreRepository;
 
 import java.sql.SQLException;
@@ -27,15 +24,7 @@ public class GenreService {
             throw new ValidationException("Genre name is required");
         }
 
-        try {
-            return repository.create(name.strip());
-        } catch (SQLiteException e) {
-            if (e.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE) {
-                throw new ConflictException("Genre already exists");
-            }
-
-            throw e;
-        }
+        return repository.create(name.strip());
     }
 
     public void delete(int genreId) throws SQLException {
