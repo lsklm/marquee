@@ -2,6 +2,7 @@ package repository;
 
 import infrastructure.SQLite;
 import model.Film;
+import model.FilmFilter;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -149,5 +150,44 @@ public class FilmRepository {
                 rs.getString("description"),
                 rs.getString("created_at")
         );
+    }
+
+    private String buildWhereClause(FilmFilter filter, List<Object> params) {
+        List<String> conditions = new ArrayList<>();
+
+        if (filter.title() != null) {
+            conditions.add("instr(lower(title), lower(?)) > 0");
+            params.add(filter.title());
+        }
+
+        if (filter.year() != null) {
+            conditions.add("year = ?");
+            params.add(filter.year());
+        }
+
+        if (filter.genre() != null) {
+            conditions.add("""
+                    EXISTS (
+                        SELECT 1
+                        FROM film_genres fg
+                        JOIN genres g ON g.genre_id = fg.genre_id
+                        WHERE fg.film_id = films.film_id
+                            AND g.name = ?
+                    )
+                    """);
+            params.add(filter.genre());
+        }
+
+        if (conditions.isEmpty()) {
+            return "";
+        }
+
+        return "WHERE " + String.join(" AND ", conditions);
+    }
+
+    private void bindParamater(PreparedStatement statement, List<Object> params) throws SQLException {
+        for (int i = 0; i < params.size(); i++) {
+            statement.setObject(i + 1, params.get(i));
+        }
     }
 }
