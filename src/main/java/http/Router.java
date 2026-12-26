@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import exception.ConflictException;
 import exception.NotFoundException;
 import exception.ValidationException;
+import handler.FilmGenreHandler;
 import handler.FilmHandler;
 import handler.GenreHandler;
 
@@ -18,14 +19,18 @@ import java.util.regex.Pattern;
 public class Router implements HttpHandler {
     private static final Pattern GENRE_BY_ID = Pattern.compile("/genres/([0-9]+)");
     private static final Pattern FILM_BY_ID = Pattern.compile("/films/([0-9]+)");
+    private static final Pattern FILM_GENRES = Pattern.compile("/films/([0-9]+)/genres");
+    private static final Pattern FILM_GENRE_BY_ID = Pattern.compile("/films/([0-9]+)/genres/([0-9]+)");
     private final JsonResponse response;
     private final GenreHandler genreHandler;
     private final FilmHandler filmHandler;
+    private final FilmGenreHandler filmGenreHandler;
 
-    public Router(JsonResponse response, GenreHandler genreHandler, FilmHandler filmHandler) {
+    public Router(JsonResponse response, GenreHandler genreHandler, FilmHandler filmHandler, FilmGenreHandler filmGenreHandler) {
         this.response = response;
         this.genreHandler = genreHandler;
         this.filmHandler = filmHandler;
+        this.filmGenreHandler = filmGenreHandler;
     }
 
     @Override
@@ -56,6 +61,8 @@ public class Router implements HttpHandler {
         // Dynamic routes
         Matcher genreMatcher = GENRE_BY_ID.matcher(path);
         Matcher filmMatcher = FILM_BY_ID.matcher(path);
+        Matcher filmGenresMatcher = FILM_GENRES.matcher(path);
+        Matcher filmGenreMatcher = FILM_GENRE_BY_ID.matcher(path);
 
         if (genreMatcher.matches()) {
             switch (method) {
@@ -73,6 +80,26 @@ public class Router implements HttpHandler {
                 case "DELETE" -> filmHandler.delete(exchange, parseId(filmMatcher.group(1)));
 
                 default -> methodNotAllowed(exchange, "GET", "PUT", "DELETE");
+            }
+
+            return;
+        }
+
+        if (filmGenresMatcher.matches()) {
+            switch (method) {
+                case "POST" -> filmGenreHandler.assign(exchange, parseId(filmGenresMatcher.group(1)));
+
+                default -> methodNotAllowed(exchange, "POST");
+            }
+
+            return;
+        }
+
+        if (filmGenreMatcher.matches()) {
+            switch (method) {
+                case "DELETE" -> filmGenreHandler.remove(exchange, parseId(filmGenreMatcher.group(1)), parseId(filmGenreMatcher.group(2)));
+
+                default -> methodNotAllowed(exchange, "DELETE");
             }
 
             return;

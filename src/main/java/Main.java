@@ -1,3 +1,4 @@
+import handler.FilmGenreHandler;
 import handler.FilmHandler;
 import handler.GenreHandler;
 import http.ApiServer;
@@ -7,8 +8,10 @@ import http.Router;
 import infrastructure.DatabaseSchema;
 import infrastructure.JsonConfig;
 import infrastructure.SQLite;
+import repository.FilmGenreRepository;
 import repository.FilmRepository;
 import repository.GenreRepository;
+import service.FilmGenreService;
 import service.FilmService;
 import service.GenreService;
 import tools.jackson.databind.json.JsonMapper;
@@ -40,6 +43,7 @@ public class Main {
             DatabaseSchema.initialize(connection);
         }
 
+        // JSON
         JsonMapper mapper = JsonConfig.create();
         JsonResponse response = new JsonResponse(mapper);
         JsonRequest request = new JsonRequest(mapper);
@@ -54,12 +58,19 @@ public class Main {
         FilmService filmService = new FilmService(filmRepository, genreRepository);
         FilmHandler filmHandler = new FilmHandler(filmService, response, request);
 
+        // Film-genre associations
+        FilmGenreRepository filmGenreRepository = new FilmGenreRepository(database);
+        FilmGenreService filmGenreService = new FilmGenreService(filmGenreRepository);
+        FilmGenreHandler filmGenreHandler = new FilmGenreHandler(filmGenreService, response, request);
+
         // HTTP
-        Router router = new Router(response, genreHandler, filmHandler);
+        Router router = new Router(response, genreHandler, filmHandler, filmGenreHandler);
         ApiServer server = new ApiServer(8080, router);
 
+        // Shutdown hook
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
 
+        // Start server
         server.start();
     }
 }
