@@ -11,7 +11,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Choose JDK 21, SQLite JDBC and Jackson Databind. Record prerequisites and build and run commands in the README.
 - [x] Configure Jackson to map snake_case fields and reject quoted or fractional integers and numeric or boolean values for text fields.
 - [x] Start the JDK HTTP server on port 8080, print the port and register a shutdown hook.
-- [ ] Verify the running server with `bash tests/health.sh` and check that Ctrl+C stops it.
+- [x] Verify the running server with `bash tests/health.sh`.
+- [ ] Check that Ctrl+C stops the server.
 - [x] Wire the film and genre handlers, services and repositories through constructor injection.
 - [ ] Separate handlers (HTTP parsing and responses), services (validation and business rules) and repositories (direct SQL, no ORM). Keep calls flowing from handlers to services to repositories.
 - [x] Start a rerunnable curl collection in `tests/health.sh` with expected status codes for health and routing.
@@ -92,10 +93,11 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [ ] Extend `tests/health.sh` to check JSON bodies, Content-Type and the Allow header on 405 responses.
 - [ ] Document the base URL, setup, run order and cleanup. Capture generated IDs so requests can run repeatedly. Check status codes and bodies for every route.
 - [x] Add `tests/films.sh` for film CRUD, generated fields, incomplete updates, validation and pagination. Check combined filters and nested genres in seeded mode.
-- [ ] Run both film test modes against a live server and verify cleanup.
+- [x] Run `bash tests/films.sh --seeded` against a live server and verify cleanup.
+- [ ] Run `bash tests/films.sh` against a live server with an initially empty catalogue.
 - [ ] Run screening CRUD end to end. Read back updates and confirm deleted screenings return 404.
 - [x] Add `tests/genres.sh` for listing, creating and deleting genres, duplicate names, invalid input and route errors.
-- [ ] Run `bash tests/genres.sh` against a live test server and verify cleanup.
+- [x] Run `bash tests/genres.sh` against a live test server and verify cleanup.
 - [ ] Assign and remove film-genre links. Check duplicate assignments return 409 and a screening referencing a missing film returns 404.
 - [ ] Compare every filter individually and in combination against known seed records. Check totals, default size, custom size, multiple pages, last partial page, out-of-range pages, zero, negative and nonnumeric inputs.
 - [ ] Check empty collections before seeding and no-match responses after seeding.

@@ -201,13 +201,15 @@ curl -i -X DELETE "http://localhost:8080/films/$film_id"
 
 ## Run the HTTP tests
 
-With Bash and curl installed, run [the health script](tests/health.sh) from the project root while the server is running:
+The health, genre and seeded film tests all passed against a running server on December 26, 2026. To repeat that run, start the server with the [seeded database](#load-the-test-catalogue) and run these commands from the project root in another terminal. They require Bash, curl and jq.
 
 ```sh
 bash tests/health.sh
+bash tests/genres.sh
+bash tests/films.sh --seeded
 ```
 
-The script checks the seven HTTP status codes above. It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
+The [health script](tests/health.sh) checks the seven HTTP status codes listed under [Check the server](#check-the-server). It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
 
 The [genre script](tests/genres.sh) also requires `jq`. Use a [test database](#load-the-test-catalogue) with no concurrent writers. Seed data is optional.
 
