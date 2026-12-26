@@ -16,33 +16,46 @@ public class FilmRepository {
         this.database = database;
     }
 
-    public int count() throws SQLException {
+    public int count(FilmFilter filter) throws SQLException {
+        List<Object> params = new ArrayList<>();
+        String where = buildWhereClause(filter, params);
+
         String sql = """
                 SELECT COUNT(*) AS total
                 FROM films
-                """;
+                %s
+                """.formatted(where);
 
-        try (Connection connection = database.getConnection();
-             Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery(sql)) {
-
-            rs.next();
-            return rs.getInt("total");
-        }
-    }
-
-    public List<Film> findAll(int limit, long offset) throws SQLException {
-        String sql = """
-                SELECT film_id, title, year, description, created_at
-                FROM films
-                ORDER BY year DESC, film_id
-                LIMIT ? OFFSET ?
-                """;
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setInt(1, limit);
-            statement.setLong(2, offset);
+            bindParameters(statement, params);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                rs.next();
+                return rs.getInt("total");
+            }
+        }
+    }
+
+    public List<Film> findAll(FilmFilter filter, int limit, long offset) throws SQLException {
+        List<Object> params = new ArrayList<>();
+        String where = buildWhereClause(filter, params);
+
+        String sql = """
+                SELECT film_id, title, year, description, created_at
+                FROM films
+                %s
+                ORDER BY year DESC, film_id
+                LIMIT ? OFFSET ?
+                """.formatted(where);
+        params.add(limit);
+        params.add(offset);
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            bindParameters(statement, params);
 
             List<Film> films = new ArrayList<>();
 
@@ -185,7 +198,7 @@ public class FilmRepository {
         return "WHERE " + String.join(" AND ", conditions);
     }
 
-    private void bindParamater(PreparedStatement statement, List<Object> params) throws SQLException {
+    private void bindParameters(PreparedStatement statement, List<Object> params) throws SQLException {
         for (int i = 0; i < params.size(); i++) {
             statement.setObject(i + 1, params.get(i));
         }

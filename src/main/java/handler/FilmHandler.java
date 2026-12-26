@@ -6,6 +6,7 @@ import http.JsonRequest;
 import http.JsonResponse;
 import http.QueryParams;
 import model.Film;
+import model.FilmFilter;
 import model.Genre;
 import service.FilmService;
 
@@ -32,7 +33,15 @@ public class FilmHandler {
         int page = params.getInt("page", 1);
         int perPage = params.getInt("per_page", 20);
 
-        List<Film> films = service.findAll(page, perPage);
+        FilmFilter filter = new FilmFilter(
+                params.get("title"),
+                params.getInt("year"),
+                params.get("genre")
+        );
+
+        List<Film> films = service.findAll(filter, page, perPage);
+        int total = service.count(filter);
+
         List<Integer> filmIds = films.stream()
                 .map(Film::filmId)
                 .toList();
@@ -48,8 +57,7 @@ public class FilmHandler {
                     genresByFilmId.getOrDefault(film.filmId(), List.of())
             ));
         }
-
-        int total = service.count();
+        
         FilmListResponse result = new FilmListResponse(
                 page,
                 perPage,

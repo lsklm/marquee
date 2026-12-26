@@ -3,6 +3,7 @@ package service;
 import exception.NotFoundException;
 import exception.ValidationException;
 import model.Film;
+import model.FilmFilter;
 import model.Genre;
 import repository.FilmRepository;
 import repository.GenreRepository;
@@ -20,11 +21,11 @@ public class FilmService {
         this.genreRepository = genreRepository;
     }
 
-    public int count() throws SQLException {
-        return filmRepository.count();
+    public int count(FilmFilter filter) throws SQLException {
+        return filmRepository.count(filter);
     }
 
-    public List<Film> findAll(int page, int perPage) throws SQLException {
+    public List<Film> findAll(FilmFilter filter, int page, int perPage) throws SQLException {
         if (page < 1) {
             throw new ValidationException("Page must be a positive integer");
         }
@@ -35,7 +36,11 @@ public class FilmService {
 
         long offset = (long) (page - 1) * perPage;
 
-        return filmRepository.findAll(perPage, offset);
+        if (filter.year() != null) {
+            validate(filter.year());
+        }
+
+        return filmRepository.findAll(filter, perPage, offset);
     }
 
     public Film findById(int filmId) throws SQLException {
