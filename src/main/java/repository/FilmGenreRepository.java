@@ -27,7 +27,8 @@ public class FilmGenreRepository {
 
             statement.setInt(1, filmId);
             statement.setInt(2, genreId);
-            statement.executeQuery();
+            statement.executeUpdate();
+
         } catch (SQLiteException e) {
             switch (e.getResultCode()) {
                 case SQLITE_CONSTRAINT_PRIMARYKEY ->
