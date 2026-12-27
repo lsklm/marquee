@@ -122,6 +122,20 @@ public class ScreeningRepository {
         }
     }
 
+    public boolean delete(int screeningId) throws SQLException {
+        String sql = """
+                DELETE FROM screenings
+                WHERE screening_id = ?
+                """;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, screeningId);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     private Screening mapRow(ResultSet rs) throws SQLException {
         return new Screening(
                 rs.getInt("screening_id"),
