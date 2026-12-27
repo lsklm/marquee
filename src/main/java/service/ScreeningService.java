@@ -41,6 +41,12 @@ public class ScreeningService {
                 .orElseThrow(() -> new NotFoundException("Screening not found"));
     }
 
+    public void delete(int screeningId) throws SQLException {
+        if (!repository.delete(screeningId)) {
+            throw new NotFoundException("Screening not found");
+        }
+    }
+
     private void validate(Integer filmId) {
         if (filmId == null || filmId <= 0) {
             throw new ValidationException("Film ID must be a positive integer");
