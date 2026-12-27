@@ -81,6 +81,10 @@ public class ScreeningService {
         if (venue == null || venue.isBlank()) {
             throw new ValidationException("Venue is required");
         }
+
+        if (venue.contains("\u0000")) {
+            throw new ValidationException("Venue must not contain null characters");
+        }
     }
 
     private void validateDate(String date) {
