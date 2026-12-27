@@ -7,8 +7,10 @@ import model.ScreeningFilter;
 import repository.ScreeningRepository;
 
 import java.sql.SQLException;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -89,7 +91,11 @@ public class ScreeningService {
 
     private void validateDate(String date) {
         try {
-            LocalDate.parse(date);
+            int year = LocalDate.parse(date).getYear();
+
+            if (year < 0 || year > 9999) {
+                throw new ValidationException("Date must be between 0000 and 9999");
+            }
         } catch (DateTimeParseException e) {
             throw new ValidationException("Date must be a valid YYYY-MM-DD date");
         }
@@ -101,8 +107,16 @@ public class ScreeningService {
         }
 
         try {
-            return Instant.parse(screeningTime).truncatedTo(ChronoUnit.SECONDS).toString();
-        } catch (DateTimeParseException e) {
+            Instant instant = Instant.parse(screeningTime).truncatedTo(ChronoUnit.SECONDS);
+            int year = instant.atOffset(ZoneOffset.UTC).getYear();
+
+            if (year < 0 || year > 9999) {
+                throw new ValidationException("Screening time must be between 0000 and 9999");
+            }
+
+            return instant.toString();
+
+        } catch (DateTimeException e) {
             throw new ValidationException("Screening time must be a valid ISO 8601 timestamp");
         }
     }
