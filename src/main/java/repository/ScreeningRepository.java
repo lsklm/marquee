@@ -3,6 +3,7 @@ package repository;
 import exception.NotFoundException;
 import infrastructure.SQLite;
 import model.Screening;
+import model.ScreeningFilter;
 import org.sqlite.SQLiteErrorCode;
 import org.sqlite.SQLiteException;
 
@@ -25,22 +26,54 @@ public class ScreeningRepository {
         this.database = database;
     }
 
-    public List<Screening> findAll() throws SQLException {
+    public int count(ScreeningFilter filter) throws SQLException {
+        List<Object> params = new ArrayList<>();
+        String where = buildWhereClause(filter, params);
+
+        String sql = """
+                SELECT COUNT(*) AS total
+                FROM screenings s
+                %s
+                """.formatted(where);
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            bindParameters(statement, params);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                rs.next();
+                return rs.getInt("total");
+            }
+        }
+    }
+
+    public List<Screening> findAll(ScreeningFilter filter, int limit, long offset) throws SQLException {
+        List<Object> params = new ArrayList<>();
+        String where = buildWhereClause(filter, params);
+
         String sql = """
                 SELECT s.screening_id, s.film_id, f.title AS film_title, s.venue, s.screening_time
                 FROM screenings s
                 JOIN films f ON f.film_id = s.film_id
+                %s
                 ORDER BY s.screening_time, s.screening_id
-                """;
-
-        List<Screening> screenings = new ArrayList<>();
+                LIMIT ? OFFSET ?
+                """.formatted(where);
+        params.add(limit);
+        params.add(offset);
 
         try (Connection connection = database.getConnection();
-             Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                screenings.add(mapRow(rs));
+            bindParameters(statement, params);
+
+            List<Screening> screenings = new ArrayList<>();
+
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    screenings.add(mapRow(rs));
+                }
             }
 
             return screenings;
@@ -152,5 +185,36 @@ public class ScreeningRepository {
         }
 
         return e;
+    }
+
+    private String buildWhereClause(ScreeningFilter filter, List<Object> params) {
+        List<String> conditions = new ArrayList<>();
+
+        if (filter.filmId() != null) {
+            conditions.add("s.film_id = ?");
+            params.add(filter.filmId());
+        }
+
+        if (filter.venue() != null) {
+            conditions.add("instr(lower(venue), lower(?)) > 0");
+            params.add(filter.venue());
+        }
+
+        if (filter.date() != null) {
+            conditions.add("date(s.screening_time) = ?");
+            params.add(filter.date());
+        }
+
+        if (conditions.isEmpty()) {
+            return "";
+        }
+
+        return "WHERE " + String.join(" AND ", conditions);
+    }
+
+    private void bindParameters(PreparedStatement statement, List<Object> params) throws SQLException {
+        for (int i = 0; i < params.size(); i++) {
+            statement.setObject(i + 1, params.get(i));
+        }
     }
 }
