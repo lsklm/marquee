@@ -79,6 +79,10 @@ public class FilmService {
         if (title == null || title.isBlank()) {
             throw new ValidationException("Title is required");
         }
+
+        if (title.contains("\u0000")) {
+            throw new ValidationException("Title must not contain null characters");
+        }
     }
 
     private void validate(Integer year) {
@@ -88,6 +92,10 @@ public class FilmService {
     }
 
     private String clean(String description) {
+        if (description != null && description.contains("\u0000")) {
+            throw new ValidationException("Description must not contain null characters");
+        }
+
         return description == null ? null : description.strip();
     }
 }

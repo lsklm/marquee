@@ -24,6 +24,10 @@ public class GenreService {
             throw new ValidationException("Genre name is required");
         }
 
+        if (name.contains("\u0000")) {
+            throw new ValidationException("Genre name must not contain null characters");
+        }
+
         return repository.create(name.strip());
     }
 
