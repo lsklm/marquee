@@ -33,6 +33,14 @@ public class ScreeningService {
         return repository.create(filmId, venue.strip(), normalizedScreeningTime);
     }
 
+    public Screening update(int screeningId, Integer filmId, String venue, String screeningTime) throws SQLException {
+        validate(filmId);
+        validate(venue);
+        String normalizedScreeningTime = normalizeScreeningTime(screeningTime);
+        return repository.update(screeningId, filmId, venue.strip(), normalizedScreeningTime)
+                .orElseThrow(() -> new NotFoundException("Screening not found"));
+    }
+
     private void validate(Integer filmId) {
         if (filmId == null || filmId <= 0) {
             throw new ValidationException("Film ID must be a positive integer");
