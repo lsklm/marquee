@@ -13,6 +13,13 @@ import java.util.Optional;
 
 public class ScreeningRepository {
     private final SQLite database;
+    private static final String RETURNING_CLAUSE = """
+            RETURNING screening_id,
+                film_id,
+                (SELECT title FROM films WHERE film_id = screenings.film_id) AS film_title,
+                venue,
+                screening_time
+            """;
 
     public ScreeningRepository(SQLite database) {
         this.database = database;
@@ -67,13 +74,7 @@ public class ScreeningRepository {
         String sql = """
                 INSERT INTO screenings (film_id, venue, screening_time)
                 VALUES (?, ?, ?)
-                RETURNING screening_id,
-                    film_id,
-                    (SELECT f.title FROM films f
-                    WHERE f.film_id = screenings.film_id) AS film_title,
-                    venue,
-                    screening_time
-                """;
+                """ + RETURNING_CLAUSE;
 
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -89,11 +90,34 @@ public class ScreeningRepository {
 
                 return mapRow(rs);
             } catch (SQLiteException e) {
-                if (e.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_FOREIGNKEY) {
-                    throw new NotFoundException("Film not found");
+                throw translateException(e);
+            }
+        }
+    }
+
+    public Optional<Screening> update(int screeningId, int filmId, String venue, String screeningTime) throws SQLException {
+        String sql = """
+                UPDATE screenings
+                SET film_id = ?, venue = ?, screening_time = ?
+                WHERE screening_id = ?
+                """ + RETURNING_CLAUSE;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, filmId);
+            statement.setString(2, venue);
+            statement.setString(3, screeningTime);
+            statement.setInt(4, screeningId);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
                 }
 
-                throw e;
+                return Optional.of(mapRow(rs));
+            } catch (SQLiteException e) {
+                throw translateException(e);
             }
         }
     }
@@ -106,5 +130,13 @@ public class ScreeningRepository {
                 rs.getString("venue"),
                 rs.getString("screening_time")
         );
+    }
+
+    private SQLException translateException(SQLiteException e) {
+        if (e.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_FOREIGNKEY) {
+            throw new NotFoundException("Film not found");
+        }
+
+        return e;
     }
 }
