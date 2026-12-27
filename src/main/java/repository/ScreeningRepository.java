@@ -3,12 +3,10 @@ package repository;
 import infrastructure.SQLite;
 import model.Screening;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class ScreeningRepository {
     private final SQLite database;
@@ -36,6 +34,29 @@ public class ScreeningRepository {
             }
 
             return screenings;
+        }
+    }
+
+    public Optional<Screening> findById(int screeningId) throws SQLException {
+        String sql = """
+                SELECT s.screening_id, s.film_id, f.title AS film_title, s.venue, s.screening_time
+                FROM screenings s
+                JOIN films f ON f.film_id = s.film_id
+                WHERE s.screening_id = ?
+                """;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, screeningId);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(mapRow(rs));
+            }
         }
     }
 
