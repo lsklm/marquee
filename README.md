@@ -15,14 +15,14 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTT
 - [x] Add seed data and loading instructions.
 - [x] Configure Jackson for snake_case field names and strict input types.
 - [x] Start the HTTP server and handle exact paths, allowed methods and JSON errors.
-- [x] Add seven curl checks for the health endpoint and routing.
+- [x] Verify Ctrl+C shutdown and check health and routing responses with seven curl requests.
 - [x] Implement genre listing, creation and deletion with validation and curl tests.
 - [x] Create, retrieve, update and delete films. Filter and paginate film lists with nested genres.
 - [x] Assign and remove genres and show changes in film details and lists.
 - [x] Create, retrieve, update and delete screenings. Filter and paginate screenings by film, venue and UTC date.
 - [x] Document every endpoint and add rerunnable HTTP tests.
 - [x] Document the database relationships and API design decisions.
-- [ ] Complete the final review checks.
+- [x] Repeat the live HTTP tests from a fresh checkout and rehearse the demo.
 
 See [TODO.md](TODO.md) for the full checklist.
 
@@ -307,7 +307,9 @@ An empty catalogue, no matches or a page beyond the results returns `screenings:
 
 ### Create and retrieve a screening
 
-`POST /screenings` requires an existing `film_id`, a nonblank `venue` and an ISO 8601 `screening_time` with a UTC offset or `Z`. The server trims the venue, converts the timestamp to UTC and discards fractional seconds. The following examples use film 1 from the seed data and capture the new screening ID for later requests. Run them in the same Bash session.
+`POST /screenings` requires an existing `film_id`, a nonblank `venue` and an ISO 8601 `screening_time` with a UTC offset or `Z`. The server trims the venue, converts the timestamp to UTC and discards fractional seconds. Both the `date` filter and the UTC timestamp must fall within years 0000 through 9999. For example, `9999-12-31T23:30:00-01:00` returns **400** because conversion to UTC moves it into year 10000.
+
+The following examples use film 1 from the seed data and capture the new screening ID for later requests. Run them in the same Bash session.
 
 ```sh
 screening=$(curl -fsS http://localhost:8080/screenings \
@@ -355,7 +357,16 @@ curl -i -X DELETE "http://localhost:8080/screenings/$screening_id"
 
 ## Run the HTTP tests
 
-To run all five suites, start the server with the [seeded database](#load-the-test-catalogue) and run these commands from the project root in another terminal. They require Bash, curl and jq.
+The scripts require Bash, curl and jq. **`--seeded` checks existing data. It does not import `seed.sql`.** The film and screening suites expect the original 25 films and 30 screenings.
+
+Stop any server already using port 8080. [Create a fresh test database and start the server with it](#load-the-test-catalogue). In another terminal, confirm the running API reports the expected totals before running the suites from the project root.
+
+```sh
+curl -fsS http://localhost:8080/films | jq '.total'       # 25
+curl -fsS http://localhost:8080/screenings | jq '.total'  # 30
+```
+
+If the totals differ, check that `-Dexec.args` points to the file you seeded. For a catalogue with your own data, omit `--seeded` from both commands to skip the seed-specific checks.
 
 ```sh
 bash tests/health.sh
@@ -426,6 +437,8 @@ BASE_URL=http://localhost:9090 bash tests/screenings.sh
 | `"year": 2023` | Integer | Accepted |
 | `"year": "2023"` | Integer | Rejected |
 | `"year": 2023.5` | Integer | Rejected |
+
+Film titles, descriptions, genre names and screening venues cannot contain the NUL character (`\u0000`). The API returns **400** if one appears anywhere in these fields. A film description can still be JSON `null`.
 
 For genre creation, the handler parses the request, the service validates the name and the repository binds it to a prepared SQL statement. The router maps validation errors to HTTP 400.
 

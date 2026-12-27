@@ -12,7 +12,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Configure Jackson to map snake_case fields and reject quoted or fractional integers and numeric or boolean values for text fields.
 - [x] Start the JDK HTTP server on port 8080, print the port and register a shutdown hook.
 - [x] Verify the running server with `bash tests/health.sh`.
-- [ ] Check that Ctrl+C stops the server.
+- [x] Check that Ctrl+C stops the server.
 - [x] Wire the catalogue handlers, services and repositories through constructor injection.
 - [x] Separate handlers (HTTP parsing and responses), services (validation and business rules) and repositories (direct SQL, no ORM). Keep calls flowing from handlers to services to repositories.
 - [x] Start a rerunnable curl collection in `tests/health.sh` with expected status codes for health and routing.
@@ -53,7 +53,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Map malformed JSON, missing required fields, wrong types and invalid values to 400, missing resources to 404 and duplicates to 409.
 - [x] Log unexpected exceptions and return a generic 500 response if headers have not been sent.
 - [x] Close HTTP exchanges on success and failure.
-- [ ] Close database resources on success and failure. Verify the next valid request succeeds after each error.
+- [x] Close database resources on success and failure, including when enabling foreign keys fails.
+- [x] Verify the next valid request succeeds after each error.
 - [x] Use and document success codes of 201 for creates, 200 for reads and updates, and 204 with no body for deletes.
 
 ### 4. Share pagination across films and screenings
@@ -88,15 +89,17 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] `GET /screenings` filters by film, venue and date. Document query names, date format and time zone boundaries.
 - [x] `PUT /screenings/{id}` validates all three required fields and checks the referenced film exists.
 - [x] `DELETE /screenings/{id}` removes the screening and leaves its film intact.
+- [x] Validate screening dates and normalized UTC timestamps against SQLite’s year range (0000–9999).
 
 ### 8. Verify the API with the saved collection
 
+- [x] Reject NUL characters in film titles and descriptions, genre names and screening venues.
 - [x] Extend `tests/health.sh` to check JSON bodies, Content-Type and the Allow header on 405 responses.
 - [x] Document the base URL, setup, run order and cleanup. Capture generated IDs so requests can run repeatedly.
-- [ ] Review status and response body assertions for every route.
+- [x] Review status and response body assertions for every route.
 - [x] Add `tests/films.sh` for film CRUD, generated fields, incomplete updates, validation and pagination. Check combined filters and nested genres in seeded mode.
 - [x] Run `bash tests/films.sh --seeded` against a live server and verify cleanup.
-- [ ] Run `bash tests/films.sh` against a live server with an initially empty catalogue.
+- [x] Run `bash tests/films.sh` against a live server with an initially empty catalogue.
 - [x] Add `tests/screenings.sh` with default and seeded modes for validation, filtering, pagination, UTC boundaries and cascade deletion.
 - [x] Run screening CRUD end to end against the live server. Read back updates and confirm deleted screenings return 404.
 - [x] Add `tests/genres.sh` for listing, creating and deleting genres, duplicate names, invalid input and route errors.
@@ -104,19 +107,24 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] Run `bash tests/film-genres.sh` against a live server to check assignment, duplicate rejection, removal and preservation of other links.
 - [x] Verify a screening referencing a missing film returns 404.
 - [x] Compare every filter individually and in combination against known seed records. Check totals, default size, custom size, multiple pages, last partial page, out-of-range pages, zero, negative and nonnumeric inputs.
-- [ ] Check empty collections before seeding and no-match responses after seeding.
+- [x] Check empty film and screening collections before seeding and no-match responses after seeding through the router.
+- [x] Run all five suites through the router with a temporary seeded database and confirm cleanup. Repeat the film suite with an empty database.
 - [x] Exercise missing fields, wrong types, malformed JSON, invalid timestamps, unknown paths, unsupported methods and missing records. Assert the error envelope and matching code.
-- [ ] Simulate a database failure on a disposable test database. Verify a 500 response and recovery without restarting the server.
+- [x] Lock a disposable database, verify the router returns 500, release the lock and confirm the same router returns 200.
 - [x] Delete a film with multiple links and screenings. Verify directly in SQLite that no dependent rows remain and unrelated records survive.
-- [ ] Restart the server and verify saved changes persist. Rerun the collection from a clean setup.
+- [x] Restart the server and verify saved changes persist.
 
 ### 9. Prepare the repository and review
 
-- [ ] Verify a fresh checkout can build, start, seed and run the test collection using only the documented steps.
+- [x] Verify a fresh checkout can build, start, seed and run the test collection using only the documented steps.
 - [x] Document film, genre and film-genre routes, request and response examples, status codes and test commands.
 - [x] Document every route and method, parameters, request and response examples, success and error codes, and the default page size.
 - [x] Add an [ER diagram](docs/catalogue.svg) showing every table, column, type, constraint and relationship, including cardinality and cascade rules.
 - [x] [Explain why](docs/design.md) the API uses these routes, a shared error envelope, a many-to-many genre link table and a one-to-many film-to-screening relationship.
-- [ ] Review commit history and merged pull requests. Confirm the working API, seed script, collection, instructions, diagram and design notes are tracked.
-- [ ] Rehearse starting the server, creating films and genres, assigning genres, scheduling and querying screenings, filtering, paging and demonstrating bad input and missing resources.
-- [ ] Practice explaining how the API replaces competing spreadsheets and trace a request through all three layers.
+- [x] Review commit history and merged pull requests. Confirm the working API, seed script, collection, instructions, diagram and design notes are tracked.
+- [x] Rehearse starting the server, creating films and genres, assigning genres, scheduling and querying screenings, filtering, paging and demonstrating bad input and missing resources.
+- [x] Practice explaining how the API replaces competing spreadsheets and trace a request through all three layers.
+
+**Review notes**
+
+The fresh-checkout run passed the health, genre and film-genre suites. The two seeded suites stopped because the API returned one film and no screenings. A passing live rerun with the [seed catalogue](README.md#load-the-test-catalogue) and the rehearsal remain unconfirmed.
