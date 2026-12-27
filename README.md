@@ -365,7 +365,7 @@ bash tests/film-genres.sh
 bash tests/screenings.sh --seeded
 ```
 
-The [health script](tests/health.sh) checks the seven HTTP status codes listed under [Check the server](#check-the-server). It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
+The [health script](tests/health.sh) checks the status, JSON body and Content-Type for all seven requests under [Check the server](#check-the-server). It also verifies `Allow: GET` on both 405 responses. It prints `Failed tests: 0` on success and exits with code 1 if any check fails.
 
 The [genre script](tests/genres.sh) also requires `jq`. Use a [test database](#load-the-test-catalogue) with no concurrent writers. Seed data is optional.
 

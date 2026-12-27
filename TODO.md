@@ -91,7 +91,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 
 ### 8. Verify the API with the saved collection
 
-- [ ] Extend `tests/health.sh` to check JSON bodies, Content-Type and the Allow header on 405 responses.
+- [x] Extend `tests/health.sh` to check JSON bodies, Content-Type and the Allow header on 405 responses.
 - [x] Document the base URL, setup, run order and cleanup. Capture generated IDs so requests can run repeatedly.
 - [ ] Review status and response body assertions for every route.
 - [x] Add `tests/films.sh` for film CRUD, generated fields, incomplete updates, validation and pagination. Check combined filters and nested genres in seeded mode.
