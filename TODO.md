@@ -115,8 +115,8 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [ ] Verify a fresh checkout can build, start, seed and run the test collection using only the documented steps.
 - [x] Document film, genre and film-genre routes, request and response examples, status codes and test commands.
 - [x] Document every route and method, parameters, request and response examples, success and error codes, and the default page size.
-- [ ] Add an ER diagram showing every table, column, type, constraint and relationship, including cardinality and cascade rules.
-- [ ] Explain why the API uses these routes, a shared error envelope, a many-to-many genre link table and a one-to-many film-to-screening relationship.
+- [x] Add an [ER diagram](docs/catalogue.svg) showing every table, column, type, constraint and relationship, including cardinality and cascade rules.
+- [x] [Explain why](docs/design.md) the API uses these routes, a shared error envelope, a many-to-many genre link table and a one-to-many film-to-screening relationship.
 - [ ] Review commit history and merged pull requests. Confirm the working API, seed script, collection, instructions, diagram and design notes are tracked.
 - [ ] Rehearse starting the server, creating films and genres, assigning genres, scheduling and querying screenings, filtering, paging and demonstrating bad input and missing resources.
 - [ ] Practice explaining how the API replaces competing spreadsheets and trace a request through all three layers.
