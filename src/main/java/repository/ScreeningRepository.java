@@ -1,7 +1,10 @@
 package repository;
 
+import exception.NotFoundException;
 import infrastructure.SQLite;
 import model.Screening;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -56,6 +59,41 @@ public class ScreeningRepository {
                 }
 
                 return Optional.of(mapRow(rs));
+            }
+        }
+    }
+
+    public Screening create(int filmId, String venue, String screeningTime) throws SQLException {
+        String sql = """
+                INSERT INTO screenings (film_id, venue, screening_time)
+                VALUES (?, ?, ?)
+                RETURNING screening_id,
+                    film_id,
+                    (SELECT f.title FROM films f
+                    WHERE f.film_id = screenings.film_id) AS film_title,
+                    venue,
+                    screening_time
+                """;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, filmId);
+            statement.setString(2, venue);
+            statement.setString(3, screeningTime);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Unable to create screening");
+                }
+
+                return mapRow(rs);
+            } catch (SQLiteException e) {
+                if (e.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_FOREIGNKEY) {
+                    throw new NotFoundException("Film not found");
+                }
+
+                throw e;
             }
         }
     }
