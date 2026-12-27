@@ -1,6 +1,6 @@
 # Marquee
 
-Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The server supports health checks, films, genres and film-genre associations. Screening routes are still in development.
+Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTTP API supports health checks, films, genres, film-genre associations and screenings.
 
 ## Progress
 
@@ -17,8 +17,9 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The ser
 - [x] Implement genre listing, creation and deletion with validation and curl tests.
 - [x] Create, retrieve, update and delete films. Filter and paginate film lists with nested genres.
 - [x] Assign and remove genres and show changes in film details and lists.
-- [ ] Implement screening endpoints.
-- [ ] Extend the tests and documentation to cover every endpoint.
+- [x] Create, retrieve, update and delete screenings. Filter and paginate screenings by film, venue and UTC date.
+- [x] Document every endpoint and add rerunnable HTTP tests.
+- [ ] Complete the ER diagram, design notes and final review checks.
 
 See [TODO.md](TODO.md) for the full checklist.
 
@@ -242,15 +243,105 @@ curl -i -X DELETE http://localhost:8080/films/1/genres/3
 | 405 | Unsupported method. The Allow header lists POST for the collection or DELETE for an individual link. |
 | 409 | The genre is already assigned to the film |
 
+## Screenings
+
+Each screening belongs to one film. Responses include the current `film_title`, so renaming a film updates what clients see for its screenings.
+
+### List and filter screenings
+
+`GET /screenings` returns **200 OK**. The server combines filters before counting and paging. Results are ordered by screening time, then screening ID for simultaneous screenings.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `film_id` | Exact positive film ID | Any film |
+| `venue` | Literal substring, ignoring ASCII case | Any venue |
+| `date` | UTC calendar date in `YYYY-MM-DD` format, from midnight up to but excluding the next midnight | Any date |
+| `page` | Page number starting at 1 | 1 |
+| `per_page` | Number of screenings per page, from 1 to 100 | 20 |
+
+On the [seeded database](#load-the-test-catalogue), this query matches one screening:
+
+```sh
+curl -sS 'http://localhost:8080/screenings?film_id=1&venue=Main%20Hall&date=2025-10-03'
+```
+
+```json
+{
+  "page": 1,
+  "per_page": 20,
+  "total": 1,
+  "screenings": [
+    {
+      "screening_id": 1,
+      "film_id": 1,
+      "film_title": "The Invisible Fight",
+      "venue": "Main Hall",
+      "screening_time": "2025-10-03T19:30:00Z"
+    }
+  ]
+}
+```
+
+An empty catalogue, no matches or a page beyond the results returns `screenings: []`. The `total` always counts all matches across pages.
+
+### Create and retrieve a screening
+
+`POST /screenings` requires an existing `film_id`, a nonblank `venue` and an ISO 8601 `screening_time` with a UTC offset or `Z`. The server trims the venue, converts the timestamp to UTC and discards fractional seconds. The following examples use film 1 from the seed data and capture the new screening ID for later requests. Run them in the same Bash session.
+
+```sh
+screening=$(curl -fsS http://localhost:8080/screenings \
+  -H 'Content-Type: application/json' \
+  -d '{"film_id":1,"venue":"Studio B","screening_time":"2028-03-01T01:30:00.500+02:00"}')
+screening_id=$(jq -er '.screening_id' <<< "$screening")
+curl -i "http://localhost:8080/screenings/$screening_id"
+```
+
+Creation returns **201 Created**. The subsequent `GET /screenings/{id}` returns **200 OK** with the same record. In this example, the UTC date filter that finds the screening is `date=2028-02-29`.
+
+```json
+{"screening_id":31,"film_id":1,"film_title":"The Invisible Fight","venue":"Studio B","screening_time":"2028-02-29T23:30:00Z"}
+```
+
+### Update and delete a screening
+
+`PUT /screenings/{id}` requires all three fields, even when only one changes. You can move a screening to another film by supplying its ID.
+
+```sh
+curl -i -X PUT "http://localhost:8080/screenings/$screening_id" \
+  -H 'Content-Type: application/json' \
+  -d '{"film_id":2,"venue":"Studio B","screening_time":"2028-03-01T17:00:00Z"}'
+```
+
+The **200 OK** response includes the new film title.
+
+```json
+{"screening_id":31,"film_id":2,"film_title":"2001: A Space Odyssey","venue":"Studio B","screening_time":"2028-03-01T17:00:00Z"}
+```
+
+`DELETE /screenings/{id}` removes only the screening and returns **204 No Content** with an empty body. The film and its other screenings remain intact.
+
+```sh
+curl -i -X DELETE "http://localhost:8080/screenings/$screening_id"
+```
+
+### Screening errors
+
+| Status | When it occurs |
+| --- | --- |
+| 400 | Malformed JSON, missing or invalid fields, invalid dates or timestamps, or invalid numeric parameters |
+| 404 | Unknown screening, missing film on creation or update, or unmatched path |
+| 405 | Unsupported method. The Allow header lists GET and POST for `/screenings`, or GET, PUT and DELETE for `/screenings/{id}`. |
+
 ## Run the HTTP tests
 
-To run all four suites, start the server with the [seeded database](#load-the-test-catalogue) and run these commands from the project root in another terminal. They require Bash, curl and jq.
+To run all five suites, start the server with the [seeded database](#load-the-test-catalogue) and run these commands from the project root in another terminal. They require Bash, curl and jq.
 
 ```sh
 bash tests/health.sh
 bash tests/genres.sh
 bash tests/films.sh --seeded
 bash tests/film-genres.sh
+bash tests/screenings.sh --seeded
 ```
 
 The [health script](tests/health.sh) checks the seven HTTP status codes listed under [Check the server](#check-the-server). It prints `Failed tests: 0` on success and exits with code 1 if any check fails. It does not check response bodies or headers yet.
@@ -281,13 +372,26 @@ The [film-genre script](tests/film-genres.sh) works with an empty or seeded test
 bash tests/film-genres.sh
 ```
 
-All four scripts accept a `BASE_URL` override for a server already running at a different address:
+The [screening script](tests/screenings.sh) passed live testing on December 27, 2026. Choose one mode:
+
+```sh
+# Any starting catalogue, including an empty one
+bash tests/screenings.sh
+
+# Additional checks against the original seed data
+bash tests/screenings.sh --seeded
+```
+
+The script creates a temporary film and two screenings. It checks validation, UTC date boundaries, filters, pagination, updates, deletion and cleanup when a film is deleted. Seeded mode also checks the original 30 screenings, including the order of simultaneous showings. Use a test database without concurrent writers.
+
+All five scripts accept a `BASE_URL` override for a server already running at a different address:
 
 ```sh
 BASE_URL=http://localhost:9090 bash tests/health.sh
 BASE_URL=http://localhost:9090 bash tests/genres.sh
 BASE_URL=http://localhost:9090 bash tests/films.sh
 BASE_URL=http://localhost:9090 bash tests/film-genres.sh
+BASE_URL=http://localhost:9090 bash tests/screenings.sh
 ```
 
 ## JSON handling
@@ -317,7 +421,7 @@ All columns are required except `films.description`. SQLite generates integer pr
 | film_genres | `film_id INTEGER` and `genre_id INTEGER` reference films and genres and form the composite primary key. Both references cascade on delete. |
 | screenings | `screening_id INTEGER` primary key, `film_id INTEGER` references films and cascades on delete, `venue TEXT` and `screening_time TEXT` must be nonblank |
 
-The database generates `created_at` in UTC, for example `2025-09-15T10:30:00Z`. The API will validate screening times before storing them in the same format.
+The database generates `created_at` in UTC, for example `2025-09-15T10:30:00Z`. The API validates screening times and stores them in the same UTC format.
 
 ### Load the test catalogue
 
@@ -346,4 +450,4 @@ SELECT (SELECT COUNT(*) FROM films) AS films,
        (SELECT COUNT(*) FROM screenings) AS screenings;"
 ```
 
-Expect 25 films, 10 genres, 47 film-genre links and 30 screenings. With 20 items per page, the second unfiltered page should contain 5 films or 10 screenings. Filtering screenings by the UTC date `2025-10-03` should return 4 results.
+Expect 25 films, 10 genres, 47 film-genre links and 30 screenings. With 20 items per page, the second unfiltered page contains 5 films or 10 screenings. Filtering screenings by the UTC date `2025-10-03` returns 4 results.

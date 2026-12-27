@@ -1,6 +1,7 @@
 import handler.FilmGenreHandler;
 import handler.FilmHandler;
 import handler.GenreHandler;
+import handler.ScreeningHandler;
 import http.ApiServer;
 import http.JsonRequest;
 import http.JsonResponse;
@@ -11,9 +12,11 @@ import infrastructure.SQLite;
 import repository.FilmGenreRepository;
 import repository.FilmRepository;
 import repository.GenreRepository;
+import repository.ScreeningRepository;
 import service.FilmGenreService;
 import service.FilmService;
 import service.GenreService;
+import service.ScreeningService;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -63,8 +66,13 @@ public class Main {
         FilmGenreService filmGenreService = new FilmGenreService(filmGenreRepository);
         FilmGenreHandler filmGenreHandler = new FilmGenreHandler(filmGenreService, response, request);
 
+        // Screenings
+        ScreeningRepository screeningRepository = new ScreeningRepository(database);
+        ScreeningService screeningService = new ScreeningService(screeningRepository);
+        ScreeningHandler screeningHandler = new ScreeningHandler(screeningService, response, request);
+
         // HTTP
-        Router router = new Router(response, genreHandler, filmHandler, filmGenreHandler);
+        Router router = new Router(response, genreHandler, filmHandler, filmGenreHandler, screeningHandler);
         ApiServer server = new ApiServer(8080, router);
 
         // Shutdown hook

@@ -8,6 +8,7 @@ import exception.ValidationException;
 import handler.FilmGenreHandler;
 import handler.FilmHandler;
 import handler.GenreHandler;
+import handler.ScreeningHandler;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -21,16 +22,19 @@ public class Router implements HttpHandler {
     private static final Pattern FILM_BY_ID = Pattern.compile("/films/([0-9]+)");
     private static final Pattern FILM_GENRES = Pattern.compile("/films/([0-9]+)/genres");
     private static final Pattern FILM_GENRE_BY_ID = Pattern.compile("/films/([0-9]+)/genres/([0-9]+)");
+    private static final Pattern SCREENING_BY_ID = Pattern.compile("/screenings/([0-9]+)");
     private final JsonResponse response;
     private final GenreHandler genreHandler;
     private final FilmHandler filmHandler;
     private final FilmGenreHandler filmGenreHandler;
+    private final ScreeningHandler screeningHandler;
 
-    public Router(JsonResponse response, GenreHandler genreHandler, FilmHandler filmHandler, FilmGenreHandler filmGenreHandler) {
+    public Router(JsonResponse response, GenreHandler genreHandler, FilmHandler filmHandler, FilmGenreHandler filmGenreHandler, ScreeningHandler screeningHandler) {
         this.response = response;
         this.genreHandler = genreHandler;
         this.filmHandler = filmHandler;
         this.filmGenreHandler = filmGenreHandler;
+        this.screeningHandler = screeningHandler;
     }
 
     @Override
@@ -63,6 +67,7 @@ public class Router implements HttpHandler {
         Matcher filmMatcher = FILM_BY_ID.matcher(path);
         Matcher filmGenresMatcher = FILM_GENRES.matcher(path);
         Matcher filmGenreMatcher = FILM_GENRE_BY_ID.matcher(path);
+        Matcher screeningMatcher = SCREENING_BY_ID.matcher(path);
 
         if (genreMatcher.matches()) {
             switch (method) {
@@ -105,6 +110,18 @@ public class Router implements HttpHandler {
             return;
         }
 
+        if (screeningMatcher.matches()) {
+            switch (method) {
+                case "GET" -> screeningHandler.getById(exchange, parseId(screeningMatcher.group(1)));
+                case "PUT" -> screeningHandler.update(exchange, parseId(screeningMatcher.group(1)));
+                case "DELETE" -> screeningHandler.delete(exchange, parseId(screeningMatcher.group(1)));
+
+                default -> methodNotAllowed(exchange, "GET", "PUT", "DELETE");
+            }
+
+            return;
+        }
+
         // Static routes
         switch (path) {
             case "/health" -> {
@@ -128,6 +145,15 @@ public class Router implements HttpHandler {
                 switch (method) {
                     case "GET" -> filmHandler.list(exchange);
                     case "POST" -> filmHandler.create(exchange);
+
+                    default -> methodNotAllowed(exchange, "GET", "POST");
+                }
+            }
+
+            case "/screenings" -> {
+                switch (method) {
+                    case "GET" -> screeningHandler.list(exchange);
+                    case "POST" -> screeningHandler.create(exchange);
 
                     default -> methodNotAllowed(exchange, "GET", "POST");
                 }
