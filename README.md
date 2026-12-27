@@ -2,6 +2,8 @@
 
 Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTTP API supports health checks, films, genres, film-genre associations and screenings.
 
+[Build and run](#build-and-run) · [API routes](#api-routes) · [HTTP tests](#run-the-http-tests) · [Seed data](#load-the-test-catalogue) · [Design decisions](docs/design.md) · [ER diagram](docs/catalogue.svg)
+
 ## Progress
 
 - [x] Set up Git and Maven and ignore build output and local SQLite files.
@@ -19,7 +21,8 @@ Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTT
 - [x] Assign and remove genres and show changes in film details and lists.
 - [x] Create, retrieve, update and delete screenings. Filter and paginate screenings by film, venue and UTC date.
 - [x] Document every endpoint and add rerunnable HTTP tests.
-- [ ] Complete the ER diagram, design notes and final review checks.
+- [x] Document the database relationships and API design decisions.
+- [ ] Complete the final review checks.
 
 See [TODO.md](TODO.md) for the full checklist.
 
@@ -36,6 +39,24 @@ mvn compile exec:java
 A successful run creates missing tables in one transaction and preserves existing records. It does not load test data automatically.
 
 The server listens on port 8080 on all network interfaces. Leave it running while testing and press Ctrl+C to stop it. Stop the current instance before starting another with a different database.
+
+The API has no authentication. Use a trusted network because anyone who can reach the server can change the catalogue.
+
+## API routes
+
+Use `http://localhost:8080` as the base URL. Send JSON bodies with `Content-Type: application/json`. The linked sections include curl examples and error responses.
+
+| Resource | Path | Methods and success codes |
+| --- | --- | --- |
+| [Health](#check-the-server) | `/health` | GET 200 |
+| [Genres](#genres) | `/genres` | GET 200, POST 201 |
+| [Genre](#delete-a-genre) | `/genres/{id}` | DELETE 204 |
+| [Films](#films) | `/films` | GET 200, POST 201 |
+| [Film](#create-and-retrieve-a-film) | `/films/{id}` | GET 200, PUT 200, DELETE 204 |
+| [Assign genre](#assign-a-genre) | `/films/{id}/genres` | POST 201 |
+| [Remove genre](#remove-a-genre-from-a-film) | `/films/{id}/genres/{genre_id}` | DELETE 204 |
+| [Screenings](#screenings) | `/screenings` | GET 200, POST 201 |
+| [Screening](#create-and-retrieve-a-screening) | `/screenings/{id}` | GET 200, PUT 200, DELETE 204 |
 
 ## Check the server
 
@@ -409,6 +430,10 @@ BASE_URL=http://localhost:9090 bash tests/screenings.sh
 For genre creation, the handler parses the request, the service validates the name and the repository binds it to a prepared SQL statement. The router maps validation errors to HTTP 400.
 
 ## Database
+
+![Marquee ER diagram showing tables, columns, keys, constraints and deletion rules](docs/catalogue.svg)
+
+See the [relationship and design notes](docs/design.md#data-model) and [schema.sql](src/main/resources/schema.sql).
 
 The default path is `data/marquee.db`. Pass a different path as the first command-line argument to use another file.
 
