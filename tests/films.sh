@@ -115,7 +115,7 @@ check '.year == 2020 and has("description") and .description == null and .genres
        (.created_at | fromdateiso8601 | type == "number")'
 created=$(jq -r '.created_at' "$body")
 request GET "/films/$id" 200
-check '.film_id == $idd and .title == $title and .created_at == $created' \
+check '.film_id == $id and .title == $title and .created_at == $created' \
   --argjson id "$id" --arg title "$title" --arg created "$created"
 request GET "/films?title=$encoded&year=2020&per_page=1" 200
 check '.total == 1 and .films[0].film_id == $id and (.films[0] | has("description") | not)' --argjson id "$id"
