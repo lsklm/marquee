@@ -2,29 +2,39 @@
 
 Marquee is a shared film catalogue built with Java 21, Maven and SQLite. The HTTP API supports health checks, films, genres, film-genre associations and screenings.
 
-[Build and run](#build-and-run) · [API routes](#api-routes) · [HTTP tests](#run-the-http-tests) · [Seed data](#load-the-test-catalogue) · [Design decisions](docs/design.md) · [ER diagram](docs/catalogue.svg)
+## Quick start
 
-## Progress
+Install JDK 21, Maven, Bash, curl, jq and the SQLite CLI (`sqlite3`). Run the commands from the repository root with port 8080 free.
 
-- [x] Set up Git and Maven and ignore build output and local SQLite files.
-- [x] Merge the first feature branch through a pull request.
-- [x] Create the database and missing tables on startup and preserve records across restarts.
-- [x] Enable foreign keys on every SQLite connection.
-- [x] Create the four catalogue tables and document their constraints.
-- [x] Verify that deleting a film removes its screenings and genre links, and deleting a genre preserves films.
-- [x] Add seed data and loading instructions.
-- [x] Configure Jackson for snake_case field names and strict input types.
-- [x] Start the HTTP server and handle exact paths, allowed methods and JSON errors.
-- [x] Verify Ctrl+C shutdown and check health and routing responses with seven curl requests.
-- [x] Implement genre listing, creation and deletion with validation and curl tests.
-- [x] Create, retrieve, update and delete films. Filter and paginate film lists with nested genres.
-- [x] Assign and remove genres and show changes in film details and lists.
-- [x] Create, retrieve, update and delete screenings. Filter and paginate screenings by film, venue and UTC date.
-- [x] Document every endpoint and add rerunnable HTTP tests.
-- [x] Document the database relationships and API design decisions.
-- [x] Repeat the live HTTP tests from a fresh checkout and rehearse the demo.
+### Run the full suite
 
-See [TODO.md](TODO.md) for the full checklist.
+```sh
+bash tests/run-all.sh
+```
+
+This command compiles Marquee, starts the server with a temporary database, tests the empty catalogue, loads the seed data and runs all five suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
+
+### Explore the seeded API
+
+To keep a server running after the tests, build and start a separate review instance. Use a new database filename if `data/review.db` already exists.
+
+```sh
+mvn compile
+mkdir -p data
+sqlite3 -bail data/review.db ".read src/main/resources/schema.sql" ".read src/main/resources/seed.sql"
+mvn exec:java -Dexec.args=data/review.db
+```
+
+In another terminal, check the server and list the first two films.
+
+```sh
+curl -fsS http://localhost:8080/health | jq
+curl -fsS 'http://localhost:8080/films?per_page=2' | jq
+```
+
+Expect `{"status":"ok"}` and a film page with `total` equal to 25. Press Ctrl+C in the server terminal before running the full suite again.
+
+[Build and run](#build-and-run) · [API routes](#api-routes) · [HTTP tests](#run-the-http-tests) · [Seed data](#load-the-test-catalogue) · [Design decisions](docs/design.md) · [Testing ADR](docs/adr/001-test-framework.md) · [ER diagram](docs/catalogue.svg) · [Project checklist](TODO.md)
 
 ## Build and run
 
@@ -357,7 +367,11 @@ curl -i -X DELETE "http://localhost:8080/screenings/$screening_id"
 
 ## Run the HTTP tests
 
-The scripts require Bash, curl and jq. **`--seeded` checks existing data. It does not import `seed.sql`.** The film and screening suites expect the original 25 films and 30 screenings.
+For an isolated run, follow the [quick start](#quick-start). The [test runner](tests/run-all.sh) waits for the server to start and respond to `GET /health`. It exits with a nonzero status on failure. See [ADR 001](docs/adr/001-test-framework.md) for the tooling decision and trade-offs.
+
+### Run individual suites against a running server
+
+Use a disposable catalogue because the scripts create, update and delete records. The scripts require Bash, curl and jq. **`--seeded` checks existing data. It does not import `seed.sql`.** The film and screening suites expect the original 25 films and 30 screenings.
 
 Stop any server already using port 8080. [Create a fresh test database and start the server with it](#load-the-test-catalogue). In another terminal, confirm the running API reports the expected totals before running the suites from the project root.
 
