@@ -135,15 +135,17 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 
 ### 1. Record the Marquee retro first
 
-- [ ] Review the [draft retrospective](docs/marquee-retro.md), agree on concrete actions and remove the draft label.
-- [ ] Commit the retrospective alone and merge it before committing this checklist or starting implementation.
+- [x] Record agreed actions in the [Marquee retrospective](docs/marquee-retro.md).
+- [x] Commit the retrospective alone and merge it before committing this checklist or starting implementation.
 - [ ] Use focused branches, small commits and pull requests throughout Final Cut.
 
 ### 2. Establish repeatable tests and CI
 
-- [ ] Choose a test framework and CI platform. Confirm which repository hosts the pull requests and can enforce required checks.
-- [ ] Provide one command to build, create a temporary database, start the actual HTTP server, wait for readiness, run tests and clean up even on failure.
-- [ ] Run all five existing suites, including both seeded modes. Verify the seed totals and exercise empty collections separately.
+- [x] Choose Bash, curl and jq for HTTP integration tests and record the decision in [ADR 001](docs/adr/001-test-framework.md).
+- [ ] Choose a CI platform. Confirm which repository hosts the pull requests and can enforce required checks.
+- [x] Provide one command (`bash tests/run-all.sh`) to build, create a temporary database, start the actual HTTP server, wait for readiness, run tests and clean up even on failure.
+- [ ] Run the [quick start](README.md#quick-start) twice from a clean checkout. Confirm empty collections, seed totals and all five suites pass. Verify the developer database stays untouched.
+- [ ] Force a test failure and verify a nonzero exit, server shutdown and temporary directory cleanup.
 - [ ] Add the pipeline configuration. Run the full suite on every push and PR, including each new test below.
 - [ ] Require passing checks before merge. Demonstrate a failing revision blocks merging and a corrected revision passes.
 
@@ -175,8 +177,9 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 
 ### 6. Document decisions and prepare review
 
-- [ ] Write ADRs for migrations, CI platform, logging format and test framework as each decision is made. Include context, alternatives, choice, rationale and consequences.
-- [ ] Update README with prerequisites, fresh startup, existing database upgrade, seeding, full suite, migration test command and sample logs. Follow the guide from a clean checkout.
+- [ ] Write ADRs for migrations, CI platform, and logging format as each decision is made. Include context, alternatives, choice, rationale and consequences.
+- [x] Put prerequisites, build, seed, startup and full test commands at the top of the README.
+- [ ] Document database upgrades, the migration test command and sample logs. Follow the guide from a clean checkout.
 - [ ] Revisit each Marquee retro action and commit outcomes, evidence and follow-up actions in the Final Cut retro.
 - [ ] Demonstrate literal SQL-like input, a traced request, fresh migrations, a populated upgrade and a push-triggered CI run. Describe protections already present in Marquee accurately.
 - [ ] Explain the error-handling changes, the purpose of each new behavior and the results of both retrospectives.
