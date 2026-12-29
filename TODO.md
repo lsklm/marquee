@@ -128,3 +128,55 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 **Review notes**
 
 The fresh-checkout run passed the health, genre and film-genre suites. The two seeded suites stopped because the API returned one film and no screenings. A passing live rerun with the [seed catalogue](README.md#load-the-test-catalogue) and the rehearsal remain unconfirmed.
+
+## Project 2 — Final Cut
+
+Keep the existing HTTP and JSON contracts and the Handler → Service → Repository layers. All new checks run against disposable databases.
+
+### 1. Record the Marquee retro first
+
+- [ ] Review the [draft retrospective](docs/marquee-retro.md), agree on concrete actions and remove the draft label.
+- [ ] Commit the retrospective alone and merge it before committing this checklist or starting implementation.
+- [ ] Use focused branches, small commits and pull requests throughout Final Cut.
+
+### 2. Establish repeatable tests and CI
+
+- [ ] Choose a test framework and CI platform. Confirm which repository hosts the pull requests and can enforce required checks.
+- [ ] Provide one command to build, create a temporary database, start the actual HTTP server, wait for readiness, run tests and clean up even on failure.
+- [ ] Run all five existing suites, including both seeded modes. Verify the seed totals and exercise empty collections separately.
+- [ ] Add the pipeline configuration. Run the full suite on every push and PR, including each new test below.
+- [ ] Require passing checks before merge. Demonstrate a failing revision blocks merging and a corrected revision passes.
+
+### 3. Version the SQLite schema
+
+- [ ] Choose a migration library or custom runner. Track applied versions and apply pending files in numeric order before accepting requests.
+- [ ] Move schema.sql into 001_create_films.sql, 002_create_genres.sql, 003_create_film_genres.sql and 004_create_screenings.sql under migrations/. Preserve constraints, defaults and cascades.
+- [ ] Decide how to recognize and upgrade an existing unversioned Marquee database safely. Keep seed data separate from migrations.
+- [ ] Design migration 005 for a real catalogue need. One option is nullable runtime_minutes with a positive integer constraint. Document the choice and update affected API contracts, seed instructions and ER diagram.
+- [ ] Replace the old startup initializer. Keep foreign keys enabled on each connection. Roll back failed migrations without recording success.
+- [ ] Test fresh startup, upgrades, repeat runs and failure recovery.
+- [ ] Provide a single migration test command that applies 001–004, inserts linked films, genres and screenings, then applies 005. Assert original values and relationships survive, exercise the new feature and verify another run changes nothing.
+
+### 4. Audit SQL and make writes atomic
+
+- [ ] Trace path IDs, filters, pagination and body fields to repository statements. Bind every user value and keep generated SQL fragments under application control.
+- [ ] Test SQL-like strings in searches and writes through HTTP. Verify literal matches, unchanged unrelated rows and working follow-up requests. Check invalid numeric and date inputs still return 400.
+- [ ] Define a backward-compatible POST /films option for initial genre IDs. Specify duplicate and missing genre behavior and preserve creation without genres.
+- [ ] Use one connection and explicit commit or rollback per multi-table write. Cover film creation with genre links, film deletion with cascades and genre deletion with links. Audit remaining writes.
+- [ ] Test successful writes and force failures after a write has occurred. Verify no partial film or links remain after failed creation and all rows survive failed deletion. Check the next request succeeds.
+
+### 5. Log requests and protect error responses
+
+- [ ] Wrap the router with middleware that starts timing before dispatch and records the final status even for routing failures and exceptions.
+- [ ] Emit one JSON line per request with UTC ts, method, path including query, status and duration_ms measured with a monotonic clock. Exclude bodies from all logs.
+- [ ] Replace raw stack trace output with structured server-side diagnostics. Preserve the existing error envelope, validation details and 400, 404, 405 and 409 distinctions.
+- [ ] Capture logs from live requests. Parse JSON, check fields and duration, verify one request entry per success and failure and confirm a unique body marker never appears.
+- [ ] Force a database error on a disposable instance. Assert generic 500 JSON without SQL, schema or stack traces, useful server-side diagnostics and successful recovery.
+
+### 6. Document decisions and prepare review
+
+- [ ] Write ADRs for migrations, CI platform, logging format and test framework as each decision is made. Include context, alternatives, choice, rationale and consequences.
+- [ ] Update README with prerequisites, fresh startup, existing database upgrade, seeding, full suite, migration test command and sample logs. Follow the guide from a clean checkout.
+- [ ] Revisit each Marquee retro action and commit outcomes, evidence and follow-up actions in the Final Cut retro.
+- [ ] Demonstrate literal SQL-like input, a traced request, fresh migrations, a populated upgrade and a push-triggered CI run. Describe protections already present in Marquee accurately.
+- [ ] Explain the error-handling changes, the purpose of each new behavior and the results of both retrospectives.
