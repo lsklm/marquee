@@ -12,16 +12,16 @@ Install JDK 21, Maven, Bash, curl, jq and the SQLite CLI (`sqlite3`). Run the co
 bash tests/run-all.sh
 ```
 
-This command compiles Marquee, starts the server with a temporary database, tests the empty catalogue, loads the seed data and runs all five suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
+This command runs the [migration test](#test-the-upgrade), compiles Marquee, starts the server with a temporary database, tests the empty catalogue, loads the seed data and runs all five suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
 
 ### Explore the seeded API
 
 To keep a server running after the tests, build and start a separate review instance. Use a new database filename if `data/review.db` already exists.
 
 ```sh
-mvn compile
 mkdir -p data
-sqlite3 -bail data/review.db ".read src/main/resources/schema.sql" ".read src/main/resources/seed.sql"
+mvn compile exec:exec -Dexec.executable=java -Dexec.args="-cp %classpath tests/Migrate.java data/review.db"
+sqlite3 -bail data/review.db ".read src/main/resources/seed.sql"
 mvn exec:java -Dexec.args=data/review.db
 ```
 
@@ -46,7 +46,7 @@ From the project root, compile and run the application with the default database
 mvn compile exec:java
 ```
 
-A successful run creates missing tables in one transaction and preserves existing records. It does not load test data automatically.
+Before the server listens for requests, it applies [pending migrations](#upgrade-an-existing-catalogue) in order, one transaction per migration. It does not load test data automatically.
 
 The server listens on port 8080 on all network interfaces. Leave it running while testing and press Ctrl+C to stop it. Stop the current instance before starting another with a different database.
 
@@ -460,42 +460,59 @@ For genre creation, the handler parses the request, the service validates the na
 
 ![Marquee ER diagram showing tables, columns, keys, constraints and deletion rules](docs/catalogue.svg)
 
-See the [relationship and design notes](docs/design.md#data-model) and [schema.sql](src/main/resources/schema.sql).
+See the [relationship and design notes](docs/design.md#data-model) and [versioned SQL migrations](src/main/resources/migrations).
 
 The default path is `data/marquee.db`. Pass a different path as the first command-line argument to use another file.
 
-All columns are required except `films.description`. SQLite generates integer primary keys for films, genres and screenings.
+The nullable columns are `films.description` and `films.runtime_minutes`. SQLite generates integer primary keys for films, genres and screenings.
 
 | Table | Columns and constraints |
 | --- | --- |
-| films | `film_id INTEGER` primary key, `title TEXT` nonblank, `year INTEGER` positive, `description TEXT` nullable, `created_at TEXT` defaults to the current UTC time |
+| films | `film_id INTEGER` primary key, `title TEXT` nonblank, `year INTEGER` positive, `description TEXT` nullable, `created_at TEXT` defaults to the current UTC time, `runtime_minutes INTEGER` nullable and positive when set |
 | genres | `genre_id INTEGER` primary key, `name TEXT` nonblank and unique with SQLite NOCASE collation |
 | film_genres | `film_id INTEGER` and `genre_id INTEGER` reference films and genres and form the composite primary key. Both references cascade on delete. |
 | screenings | `screening_id INTEGER` primary key, `film_id INTEGER` references films and cascades on delete, `venue TEXT` and `screening_time TEXT` must be nonblank |
+| schema_migrations | `version INTEGER` primary key, `filename TEXT` unique, `applied_at TEXT` defaults to the current UTC time |
+
+Film runtime is currently stored only in SQLite. The HTTP API does not yet expose it.
 
 The database generates `created_at` in UTC, for example `2025-09-15T10:30:00Z`. The API validates screening times and stores them in the same UTC format.
 
+### Upgrade an existing catalogue
+
+Stop the server and back up your database before upgrading. For the default database, choose an unused backup filename and run these commands from the project root.
+
+```sh
+sqlite3 data/marquee.db ".backup data/marquee-before-upgrade.db"
+mvn compile exec:java
+```
+
+On an original Marquee database, migrations 01–04 keep the existing tables and record their versions. Migration 05 adds `runtime_minutes` with `NULL` for existing films. The runner assumes existing table definitions match the original catalogue. If you customized those tables, check them against the baseline files before upgrading.
+
+Inspect the migration history in another terminal.
+
+```sh
+sqlite3 -header -column data/marquee.db "SELECT version, filename, applied_at FROM schema_migrations ORDER BY version"
+```
+
+If a migration fails, startup stops. Earlier versions remain committed. Resolve the cause and restart to retry the pending version. See [ADR 003](docs/adr/003-schema-migrations.md) for the transaction and versioning decisions.
+
+### Test the upgrade
+
+```sh
+bash tests/migrations.sh
+```
+
+The test creates a temporary database with versions 01–04 and loads the seed data **before** applying the runtime migration. It compares all original rows, checks foreign keys and runtime constraints, then runs the migration runner again and compares database dumps. No HTTP server is required.
+
 ### Load the test catalogue
 
-With the SQLite command-line tool (`sqlite3`) installed, run these commands from the project root. They create a separate test database and leave `data/marquee.db` untouched.
-
-Use a **new filename** each time you want a fresh dataset. The [seed script](src/main/resources/seed.sql) uses fixed IDs, so loading it twice into the same database will cause a constraint error.
-
-```sh
-mkdir -p data
-sqlite3 -bail data/marquee-test.db ".read src/main/resources/schema.sql" ".read src/main/resources/seed.sql"
-```
-
-Run the application against the seeded catalogue:
-
-```sh
-mvn compile exec:java -Dexec.args=data/marquee-test.db
-```
+Follow [Explore the seeded API](#explore-the-seeded-api) to initialize `data/review.db` with the [migration helper](tests/Migrate.java), load [seed data](src/main/resources/seed.sql) and start the server. The helper calls the same runner as server startup. Use a fresh file for each import because the seed uses fixed IDs. Never load the seed into an existing catalogue.
 
 ### Verify the test data
 
 ```sh
-sqlite3 -header -column data/marquee-test.db "
+sqlite3 -header -column data/review.db "
 SELECT (SELECT COUNT(*) FROM films) AS films,
        (SELECT COUNT(*) FROM genres) AS genres,
        (SELECT COUNT(*) FROM film_genres) AS film_genres,

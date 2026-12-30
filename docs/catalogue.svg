@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="694" viewBox="0 0 1160 694" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="942" viewBox="0 0 1160 942" role="img" aria-labelledby="title desc">
 <title id="title">Marquee catalogue · entity relationships</title>
 <desc id="desc">One film has zero or more screenings and genre links. Each genre has zero or more film links. All foreign keys cascade on delete.</desc>
-<rect width="1160" height="694" fill="#f3f6f7"/>
+<rect width="1160" height="942" fill="#f3f6f7"/>
 <g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#142d40">
 <text x="30" y="40" font-weight="bold" font-size="24">Marquee catalogue</text>
 <text x="1130" y="39" text-anchor="end">SQLite   /   All columns NOT NULL unless marked nullable</text>
-<path d="M512 150 H648 M270 343 V439 M888 343 V439" stroke-width="3" fill="none" stroke="#156b69"/>
+<path d="M512 150 H648 M270 387 V483 M888 387 V483" stroke-width="3" fill="none" stroke="#156b69"/>
 <g fill="#0b615f" font-weight="bold">
 <text x="526" y="139">1</text><text x="600" y="139">0..*</text>
-<text x="283" y="368">1</text><text x="283" y="424">0..*</text>
-<text x="901" y="368">0..*</text><text x="901" y="424">1</text>
+<text x="283" y="412">1</text><text x="283" y="468">0..*</text>
+<text x="901" y="412">0..*</text><text x="901" y="468">1</text>
 </g>
-<g transform="translate(30 69)"><rect width="482" height="274" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">films</text>
+<g transform="translate(30 69)"><rect width="482" height="318" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">films</text>
 <text x="16" y="82">film_id</text>
 <text x="163" y="82">INTEGER</text>
 <text x="258" y="82">PK</text>
@@ -29,8 +29,12 @@
 <text x="16" y="258">created_at</text>
 <text x="163" y="258">TEXT</text>
 <text x="258" y="258">default UTC now</text>
+<rect y="274" width="482" height="44" fill="#e7eff2"/>
+<text x="16" y="302">runtime_minutes</text>
+<text x="163" y="302">INTEGER</text>
+<text x="258" y="302">nullable, integer &gt; 0</text>
 </g>
-<g transform="translate(648 69)"><rect width="482" height="274" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">film_genres</text>
+<g transform="translate(648 69)"><rect width="482" height="318" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">film_genres</text>
 <text x="16" y="82">film_id</text>
 <text x="163" y="82">INTEGER</text>
 <text x="258" y="82">PK, FK → films.film_id</text>
@@ -42,8 +46,10 @@
 <rect y="186" width="482" height="44" fill="#e7eff2"/>
 <text x="16" y="214" fill="#0b615f">Both foreign keys use ON DELETE CASCADE.</text>
 <text x="16" y="258" fill="#0b615f">Each pair can occur only once.</text>
+<rect y="274" width="482" height="44" fill="#e7eff2"/>
+<text x="16" y="302" fill="#0b615f">A film can have zero or more genre links.</text>
 </g>
-<g transform="translate(30 439)"><rect width="482" height="230" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">screenings</text>
+<g transform="translate(30 483)"><rect width="482" height="230" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">screenings</text>
 <text x="16" y="82">screening_id</text>
 <text x="163" y="82">INTEGER</text>
 <text x="258" y="82">PK</text>
@@ -59,7 +65,7 @@
 <text x="163" y="214">TEXT</text>
 <text x="258" y="214">trimmed length &gt; 0</text>
 </g>
-<g transform="translate(648 439)"><rect width="482" height="230" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">genres</text>
+<g transform="translate(648 483)"><rect width="482" height="230" fill="white" stroke="#b8cbd0"/><rect width="482" height="54" fill="#15354b"/><text x="16" y="34" fill="white" font-size="21" font-weight="bold">genres</text>
 <text x="16" y="82">genre_id</text>
 <text x="163" y="82">INTEGER</text>
 <text x="258" y="82">PK</text>
@@ -72,6 +78,16 @@
 <text x="16" y="214" fill="#0b615f">Uniqueness ignores ASCII case.</text>
 
 </g>
-<text x="30" y="398" fill="#0b615f">ON DELETE CASCADE</text>
-<text x="648" y="398" fill="#0b615f">ON DELETE CASCADE</text>
+<text x="30" y="442" fill="#0b615f">ON DELETE CASCADE</text>
+<text x="648" y="442" fill="#0b615f">ON DELETE CASCADE</text>
+<g transform="translate(30 737)">
+<rect width="1100" height="186" fill="white" stroke="#b8cbd0"/>
+<rect width="1100" height="54" fill="#15354b"/>
+<text x="16" y="34" fill="white" font-size="21" font-weight="bold">schema_migrations</text>
+<text x="1084" y="34" fill="white" text-anchor="end">Migration history · no foreign keys</text>
+<text x="16" y="82">version</text><text x="250" y="82">INTEGER</text><text x="470" y="82">PK</text>
+<rect y="98" width="1100" height="44" fill="#e7eff2"/>
+<text x="16" y="126">filename</text><text x="250" y="126">TEXT</text><text x="470" y="126">UNIQUE</text>
+<text x="16" y="170">applied_at</text><text x="250" y="170">TEXT</text><text x="470" y="170">default UTC now</text>
+</g>
 </g></svg>

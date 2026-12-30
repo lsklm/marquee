@@ -1,6 +1,6 @@
 # How Marquee works
 
-[API reference](../README.md) · [Database diagram](catalogue.svg) · [SQL schema](../src/main/resources/schema.sql)
+[API reference](../README.md) · [Database diagram](catalogue.svg) · [SQL migrations](../src/main/resources/migrations)
 
 Marquee gives curators one place to update the catalogue. A client sends an HTTP request to the server and receives a status code and, usually, JSON. Everyone using that server reads and writes the same SQLite file. Running separate local servers with separate database files creates independent catalogues.
 
@@ -33,7 +33,11 @@ The handler sends **201 Created** with the saved screening. If the film does not
 
 ![Films and genres connect through film_genres. Each screening references one film. All three foreign keys cascade on deletion.](catalogue.svg)
 
-The [schema](../src/main/resources/schema.sql) creates the tables in one transaction. Startup preserves existing rows. The [connection factory](../src/main/java/infrastructure/SQLite.java) enables foreign keys for every connection because SQLite applies that setting per connection.
+Before accepting requests, [MigrationRunner](../src/main/java/infrastructure/MigrationRunner.java) applies each pending SQL file and records its version in `schema_migrations` in the same transaction. This history table has no foreign keys to the catalogue. [ADR 003](adr/003-schema-migrations.md) explains how existing databases adopt the baseline.
+
+Film runtime is optional so that a curator can catalogue a film before learning its duration. SQLite accepts a positive integer in minutes or `NULL` for an unknown runtime.
+
+The [connection factory](../src/main/java/infrastructure/SQLite.java) enables foreign keys for every connection because SQLite applies that setting per connection.
 
 | Relationship | Reason | Effect of deletion |
 | --- | --- | --- |

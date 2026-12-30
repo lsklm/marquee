@@ -142,22 +142,23 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 ### 2. Establish repeatable tests and CI
 
 - [x] Choose Bash, curl and jq for HTTP integration tests and record the decision in [ADR 001](docs/adr/001-test-framework.md).
-- [ ] Choose a CI platform. Confirm which repository hosts the pull requests and can enforce required checks.
+- [x] Choose GitHub Actions for GitHub pull requests and document the decision in [ADR 002](docs/adr/002-ci-platform.md).
 - [x] Provide one command (`bash tests/run-all.sh`) to build, create a temporary database, start the actual HTTP server, wait for readiness, run tests and clean up even on failure.
 - [ ] Run the [quick start](README.md#quick-start) twice from a clean checkout. Confirm empty collections, seed totals and all five suites pass. Verify the developer database stays untouched.
 - [ ] Force a test failure and verify a nonzero exit, server shutdown and temporary directory cleanup.
-- [ ] Add the pipeline configuration. Run the full suite on every push and PR, including each new test below.
-- [ ] Require passing checks before merge. Demonstrate a failing revision blocks merging and a corrected revision passes.
+- [x] Run the full suite on every GitHub push and pull request through [Java CI](.github/workflows/integration-tests.yml).
+- [x] Verify that the required `build-and-test` check blocks merging on GitHub when a test fails (`737b184`) and passes after the fix (`7717e6c`).
 
 ### 3. Version the SQLite schema
 
-- [ ] Choose a migration library or custom runner. Track applied versions and apply pending files in numeric order before accepting requests.
-- [ ] Move schema.sql into 001_create_films.sql, 002_create_genres.sql, 003_create_film_genres.sql and 004_create_screenings.sql under migrations/. Preserve constraints, defaults and cascades.
-- [ ] Decide how to recognize and upgrade an existing unversioned Marquee database safely. Keep seed data separate from migrations.
-- [ ] Design migration 005 for a real catalogue need. One option is nullable runtime_minutes with a positive integer constraint. Document the choice and update affected API contracts, seed instructions and ER diagram.
-- [ ] Replace the old startup initializer. Keep foreign keys enabled on each connection. Roll back failed migrations without recording success.
-- [ ] Test fresh startup, upgrades, repeat runs and failure recovery.
-- [ ] Provide a single migration test command that applies 001–004, inserts linked films, genres and screenings, then applies 005. Assert original values and relationships survive, exercise the new feature and verify another run changes nothing.
+- [x] Register ordered SQL files in the [migration runner](src/main/java/infrastructure/MigrationRunner.java) and track applied versions.
+- [x] Preserve the four original tables, constraints and cascades in [migrations 01–04](src/main/resources/migrations).
+- [x] Document the supported upgrade from an unmodified Marquee database. Keep seed data separate.
+- [x] Add nullable positive integer `runtime_minutes` in migration 05 and update the ER diagram.
+- [ ] Expose runtime in the film API and update request and response examples and tests.
+- [x] Replace the startup initializer. Keep foreign keys enabled and roll back failed migrations without recording success.
+- [x] Test fresh initialization, upgrades, repeat runs and failure recovery.
+- [x] Run `bash tests/migrations.sh` to verify a populated upgrade, constraints and repeat execution.
 
 ### 4. Audit SQL and make writes atomic
 
@@ -177,9 +178,10 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 
 ### 6. Document decisions and prepare review
 
-- [ ] Write ADRs for migrations, CI platform, and logging format as each decision is made. Include context, alternatives, choice, rationale and consequences.
+- [ ] Write the logging format ADR. Include context, alternatives, choice, rationale and consequences.
 - [x] Put prerequisites, build, seed, startup and full test commands at the top of the README.
-- [ ] Document database upgrades, the migration test command and sample logs. Follow the guide from a clean checkout.
+- [x] Document upgrades, the migration test command and the [migration decision](docs/adr/003-schema-migrations.md).
+- [ ] Document sample logs. Follow the guide from a clean checkout.
 - [ ] Revisit each Marquee retro action and commit outcomes, evidence and follow-up actions in the Final Cut retro.
 - [ ] Demonstrate literal SQL-like input, a traced request, fresh migrations, a populated upgrade and a push-triggered CI run. Describe protections already present in Marquee accurately.
 - [ ] Explain the error-handling changes, the purpose of each new behavior and the results of both retrospectives.
