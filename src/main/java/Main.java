@@ -6,8 +6,8 @@ import http.ApiServer;
 import http.JsonRequest;
 import http.JsonResponse;
 import http.Router;
-import infrastructure.DatabaseSchema;
 import infrastructure.JsonConfig;
+import infrastructure.MigrationRunner;
 import infrastructure.SQLite;
 import repository.FilmGenreRepository;
 import repository.FilmRepository;
@@ -42,8 +42,8 @@ public class Main {
         // Connect to the database
         SQLite database = new SQLite(databasePath);
         try (Connection connection = database.getConnection()) {
-            // Initialize database schema
-            DatabaseSchema.initialize(connection);
+            // Run migrations
+            MigrationRunner.migrate(connection);
         }
 
         // JSON
