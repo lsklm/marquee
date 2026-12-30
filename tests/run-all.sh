@@ -18,6 +18,8 @@ cleanup() {
 
 trap cleanup EXIT
 
+bash tests/migrations.sh
+
 # Start server
 mvn compile exec:java -Dexec.args="$DB" >"$TMP_DIR/server.log" 2>&1 &
 SERVER_PID=$!

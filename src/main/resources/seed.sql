@@ -1,7 +1,7 @@
--- Marquee test catalogue. Run from the project root against a NEW database:
+-- Run once on a new database from the project root. See README.md for details.
 -- mkdir -p data
--- sqlite3 -bail data/marquee-test.db ".read src/main/resources/schema.sql" ".read src/main/resources/seed.sql"
--- To repeat, choose a fresh filename. Fixed IDs make filter tests reproducible.
+-- mvn compile exec:exec -Dexec.executable=java -Dexec.args="-cp %classpath tests/Migrate.java data/review.db"
+-- sqlite3 -bail data/review.db ".read src/main/resources/seed.sql"
 -- 25 films, 10 genres, 30 screenings. With 20 per page, page 2 has 5 films and 10 screenings.
 PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
