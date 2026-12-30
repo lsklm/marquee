@@ -19,7 +19,8 @@ public class MigrationRunner {
             new Migration(1, "01_films.sql"),
             new Migration(2, "02_genres.sql"),
             new Migration(3, "03_film-genres.sql"),
-            new Migration(4, "04_screenings.sql")
+            new Migration(4, "04_screenings.sql"),
+            new Migration(5, "05_film-runtime.sql")
     );
 
     public static void migrate(Connection connection) throws SQLException, IOException {
