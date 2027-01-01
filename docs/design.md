@@ -24,7 +24,7 @@ The handler sends **201 Created** with the saved screening. If the film does not
 
 ## Route and response choices
 
-- **Collections and items.** Clients create records by posting to a collection because SQLite assigns the ID. An item URL identifies the record to read, replace or delete. A PUT supplies the complete set of editable fields, so leaving a field out cannot silently erase its value.
+- **Collections and items.** Clients create records by posting to a collection because SQLite assigns the ID. An item URL identifies the record to read, replace or delete. PUT replaces the editable fields. Film updates still accept requests from clients that predate `runtime_minutes`. An omitted runtime becomes `null`, so clients must send the current value to preserve it.
 - **Film-genre links.** The pair of IDs uniquely identifies an assignment. A client can remove one link with `DELETE /films/{id}/genres/{genre_id}` without reading and resubmitting the film's other genres.
 - **Different views of a film.** Lists omit descriptions to keep pages small. Detail responses include them. Separate request records let the server ignore client-supplied IDs and creation timestamps. A film update must include the description key, and an explicit `null` clears it.
 - **One error format.** Clients can use the same code to read every error. The HTTP status matches `error.code`, the message explains the failure and an optional `details` array identifies validation problems. A conflict such as a duplicate link returns 409. Unexpected failures are logged on the server. If headers have not been sent, the client receives a generic 500 response to keep internal details private.
@@ -35,7 +35,7 @@ The handler sends **201 Created** with the saved screening. If the film does not
 
 Before accepting requests, [MigrationRunner](../src/main/java/infrastructure/MigrationRunner.java) applies each pending SQL file and records its version in `schema_migrations` in the same transaction. This history table has no foreign keys to the catalogue. [ADR 003](adr/003-schema-migrations.md) explains how existing databases adopt the baseline.
 
-Film runtime is optional so that a curator can catalogue a film before learning its duration. SQLite accepts a positive integer in minutes or `NULL` for an unknown runtime.
+Film runtime is optional so that a curator can catalogue a film before learning its duration. Film summaries and full records both expose `runtime_minutes` so clients can plan a programme from one list request. SQLite stores a positive integer in minutes or `NULL` for an unknown runtime.
 
 The [connection factory](../src/main/java/infrastructure/SQLite.java) enables foreign keys for every connection because SQLite applies that setting per connection.
 

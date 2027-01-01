@@ -148,7 +148,7 @@ The ID path segment must contain only digits. Zero and values above 2147483647 r
 
 ### List and filter films
 
-`GET /films` returns **200 OK**. The server applies all supplied filters together, then sorts by year descending and film ID ascending. Each film appears once with all its genres, even when filtering by one genre. List entries omit the description.
+`GET /films` returns **200 OK**. The server applies all supplied filters together, then sorts by year descending and film ID ascending. Each film appears once with all its genres, even when filtering by one genre. List entries include `runtime_minutes` and omit the description. An unknown runtime appears as `null`.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -175,6 +175,7 @@ The second query matches one film in the [seed catalogue](#load-the-test-catalog
       "film_id": 11,
       "title": "The Thing",
       "year": 1982,
+      "runtime_minutes": null,
       "created_at": "2025-09-15T10:30:00Z",
       "genres": [{"genre_id": 4, "name": "Horror"}, {"genre_id": 3, "name": "Science Fiction"}]
     }
@@ -186,12 +187,12 @@ The second query matches one film in the [seed catalogue](#load-the-test-catalog
 
 ### Create and retrieve a film
 
-`POST /films` requires a nonblank string title and a positive integer year. The description is optional. The server ignores client-supplied `film_id` and `created_at`. These examples use Bash and jq to capture the generated ID for subsequent requests.
+`POST /films` requires a nonblank string title and a positive integer year. Both `description` and `runtime_minutes` are optional. Supply the runtime as a positive integer in minutes, omit it or send `null` if unknown. The server ignores client-supplied `film_id` and `created_at`. These examples use Bash and jq to capture the generated ID for subsequent requests.
 
 ```sh
 film=$(curl -fsS http://localhost:8080/films \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Test Screening","year":2024}')
+  -d '{"title":"Test Screening","year":2024,"runtime_minutes":90}')
 film_id=$(jq -er '.film_id' <<< "$film")
 curl -i "http://localhost:8080/films/$film_id"
 ```
@@ -199,23 +200,25 @@ curl -i "http://localhost:8080/films/$film_id"
 Creation returns **201 Created**. The subsequent `GET /films/{id}` returns **200 OK** with the same full record, for example:
 
 ```json
-{"film_id":26,"title":"Test Screening","year":2024,"description":null,"created_at":"2025-09-15T10:30:00Z","genres":[]}
+{"film_id":26,"title":"Test Screening","year":2024,"description":null,"runtime_minutes":90,"created_at":"2025-09-15T10:30:00Z","genres":[]}
 ```
 
 ### Update and delete a film
 
-`PUT /films/{id}` requires all three mutable fields. Supply `"description": null` to clear the description. Omitting it returns **400**.
+`PUT /films/{id}` requires `title`, `year` and `description`. Send `"description": null` to clear the description. Omitting the description returns **400**.
+
+**Omitting `runtime_minutes` on PUT clears the saved runtime.** Sending `null` has the same effect. To keep the current duration, include it in the request. This example changes the runtime from 90 to 95 minutes.
 
 ```sh
 curl -i -X PUT "http://localhost:8080/films/$film_id" \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Test Screening","year":2025,"description":"Revised cut"}'
+  -d '{"title":"Test Screening","year":2025,"description":"Revised cut","runtime_minutes":95}'
 ```
 
 The **200 OK** response preserves the ID and creation time:
 
 ```json
-{"film_id":26,"title":"Test Screening","year":2025,"description":"Revised cut","created_at":"2025-09-15T10:30:00Z","genres":[]}
+{"film_id":26,"title":"Test Screening","year":2025,"description":"Revised cut","runtime_minutes":95,"created_at":"2025-09-15T10:30:00Z","genres":[]}
 ```
 
 `DELETE /films/{id}` returns **204 No Content** with an empty body. It removes the film, its screenings and its genre links. The genres remain available to other films.
@@ -226,9 +229,11 @@ curl -i -X DELETE "http://localhost:8080/films/$film_id"
 
 ### Film errors
 
+For both POST and PUT, invalid runtimes such as `0`, `-1`, `1.5`, `"120"` and `true` return **400**. A rejected update leaves the saved film unchanged.
+
 | Status | When it occurs |
 | --- | --- |
-| 400 | Malformed JSON, missing required fields, invalid field types, invalid numeric query values or an ID outside the positive Java integer range on a numeric route |
+| 400 | Malformed JSON, missing required fields, invalid field types, zero or negative runtime, invalid numeric query values or an ID outside the positive Java integer range on a numeric route |
 | 404 | Unknown film ID or unmatched path, including a nonnumeric ID |
 | 405 | Unsupported method. The Allow header lists GET and POST for `/films`, or GET, PUT and DELETE for `/films/{id}`. |
 
@@ -410,7 +415,7 @@ bash tests/films.sh
 bash tests/films.sh --seeded
 ```
 
-Both modes create a temporary film, capture its ID, read it back, update it and delete it. They check validation errors, missing films, headers and pagination. The script stops on failure and attempts cleanup. Seeded mode also checks page boundaries, individual and combined filters, and nested genres. Run it on a fresh [seeded database](#load-the-test-catalogue) before changing any seed records.
+Both modes create and delete temporary films. They verify runtime values in lists and details, reject invalid runtimes and check that omitted and explicit null values clear a saved runtime on PUT. They check validation errors, missing films, headers and pagination. The script stops on failure and attempts cleanup. Seeded mode also checks page boundaries, individual and combined filters, and nested genres. Run it on a fresh [seeded database](#load-the-test-catalogue) before changing any seed records.
 
 The [film-genre script](tests/film-genres.sh) works with an empty or seeded test database. It creates a film and two genres, checks assignment, duplicate rejection and removal, then verifies that unrelated links survive. It also checks error responses and attempts cleanup on failure. Run it without concurrent writers.
 
@@ -473,8 +478,6 @@ The nullable columns are `films.description` and `films.runtime_minutes`. SQLite
 | film_genres | `film_id INTEGER` and `genre_id INTEGER` reference films and genres and form the composite primary key. Both references cascade on delete. |
 | screenings | `screening_id INTEGER` primary key, `film_id INTEGER` references films and cascades on delete, `venue TEXT` and `screening_time TEXT` must be nonblank |
 | schema_migrations | `version INTEGER` primary key, `filename TEXT` unique, `applied_at TEXT` defaults to the current UTC time |
-
-Film runtime is currently stored only in SQLite. The HTTP API does not yet expose it.
 
 The database generates `created_at` in UTC, for example `2025-09-15T10:30:00Z`. The API validates screening times and stores them in the same UTC format.
 

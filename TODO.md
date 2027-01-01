@@ -71,7 +71,7 @@ Build a shared film catalogue backed by one SQLite database. Clients use HTTP an
 - [x] `POST /films` requires title and a positive integer year. Allow an optional description. Silently ignore supplied film_id and created_at and return server-generated values.
 - [x] `GET /films/{id}` returns film_id, title, year, description, created_at and nested genres containing genre_id and name. Use an empty array for no genres.
 - [x] `GET /films` supports genre, year and title filters. Include all nested genres and omit description. Document title matching and combined filters.
-- [x] `PUT /films/{id}` requires all mutable fields (title, year, description). Return 400 if any is omitted. Preserve film_id and created_at.
+- [x] `PUT /films/{id}` requires title, year and description. Return 400 if any is omitted. Preserve film_id and created_at.
 - [x] `DELETE /films/{id}` removes the film and dependent links and screenings while retaining genre records.
 
 ### 6. Build genre endpoints and associations
@@ -155,7 +155,7 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 - [x] Preserve the four original tables, constraints and cascades in [migrations 01–04](src/main/resources/migrations).
 - [x] Document the supported upgrade from an unmodified Marquee database. Keep seed data separate.
 - [x] Add nullable positive integer `runtime_minutes` in migration 05 and update the ER diagram.
-- [ ] Expose runtime in the film API and update request and response examples and tests.
+- [x] Expose `runtime_minutes` in film lists and details. Document and test creation, updates, validation and clearing the runtime.
 - [x] Replace the startup initializer. Keep foreign keys enabled and roll back failed migrations without recording success.
 - [x] Test fresh initialization, upgrades, repeat runs and failure recovery.
 - [x] Run `bash tests/migrations.sh` to verify a populated upgrade, constraints and repeat execution.
