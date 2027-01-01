@@ -12,7 +12,7 @@ Install JDK 21, Maven, Bash, curl, jq and the SQLite CLI (`sqlite3`). Run the co
 bash tests/run-all.sh
 ```
 
-This command runs the [migration test](#test-the-upgrade), compiles Marquee, starts the server with a temporary database, tests the empty catalogue, loads the seed data and runs all six HTTP suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
+This command runs the [migration test](#test-the-upgrade), compiles Marquee, starts the server with a temporary database, runs the [transaction tests](#test-transaction-rollback), checks the empty catalogue, loads the seed data and runs the six remaining HTTP suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
 
 ### Explore the seeded API
 
@@ -187,7 +187,7 @@ The second query matches one film in the [seed catalogue](#load-the-test-catalog
 
 ### Create and retrieve a film
 
-`POST /films` requires a nonblank string title and a positive integer year. Both `description` and `runtime_minutes` are optional. Supply the runtime as a positive integer in minutes, omit it or send `null` if unknown. The server ignores client-supplied `film_id` and `created_at`. These examples use Bash and jq to capture the generated ID for subsequent requests.
+`POST /films` requires a nonblank string title and a positive integer year. The optional fields are `description`, `runtime_minutes` and [`genre_ids`](#create-a-film-with-genres). Supply the runtime as a positive integer in minutes, omit it or send `null` if unknown. The server ignores client-supplied `film_id` and `created_at`. These examples use Bash and jq to capture the generated ID for subsequent requests.
 
 ```sh
 film=$(curl -fsS http://localhost:8080/films \
@@ -227,15 +227,44 @@ The **200 OK** response preserves the ID and creation time:
 curl -i -X DELETE "http://localhost:8080/films/$film_id"
 ```
 
+### Create a film with genres
+
+Pass `genre_ids` to `POST /films` to assign existing genres during creation. Omitting the field, sending `null` or sending `[]` creates a film without genres. Each ID must be a positive integer.
+
+On the [seed catalogue](#load-the-test-catalogue), this request assigns Action and Comedy.
+
+```sh
+curl -i http://localhost:8080/films \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Double Bill","year":2024,"genre_ids":[2,5]}'
+```
+
+The **201 Created** response includes the assigned genres. The ID and creation time will vary.
+
+```json
+{
+  "film_id": 26,
+  "title": "Double Bill",
+  "year": 2024,
+  "description": null,
+  "runtime_minutes": null,
+  "created_at": "2025-09-15T10:30:00Z",
+  "genres": [{"genre_id": 2, "name": "Action"}, {"genre_id": 5, "name": "Comedy"}]
+}
+```
+
+The film and its genre links are saved together. If any assignment fails, the server rolls back the entire creation. For example, `[2,2]` returns **409** and leaves no new film or link. To change genres later, use the [association endpoints](#film-genre-associations). Updating a film with PUT preserves its genre links.
+
 ### Film errors
 
 For both POST and PUT, invalid runtimes such as `0`, `-1`, `1.5`, `"120"` and `true` return **400**. A rejected update leaves the saved film unchanged.
 
 | Status | When it occurs |
 | --- | --- |
-| 400 | Malformed JSON, missing required fields, invalid field types, zero or negative runtime, invalid numeric query values or an ID outside the positive Java integer range on a numeric route |
-| 404 | Unknown film ID or unmatched path, including a nonnumeric ID |
+| 400 | Malformed JSON, missing required fields, invalid field types, null or nonpositive entries in `genre_ids`, zero or negative runtime, invalid numeric query values or an ID outside the positive Java integer range on a numeric route |
+| 404 | Unknown film ID, missing genre referenced by `genre_ids` or unmatched path, including a nonnumeric ID |
 | 405 | Unsupported method. The Allow header lists GET and POST for `/films`, or GET, PUT and DELETE for `/films/{id}`. |
+| 409 | Duplicate genre ID in a film creation request |
 
 ## Film-genre associations
 
@@ -374,6 +403,18 @@ curl -i -X DELETE "http://localhost:8080/screenings/$screening_id"
 
 For an isolated run, follow the [quick start](#quick-start). The [test runner](tests/run-all.sh) waits for the server to start and respond to `GET /health`. It exits with a nonzero status on failure. See [ADR 001](docs/adr/001-test-framework.md) for the tooling decision and trade-offs.
 
+### Test transaction rollback
+
+Stop any server using port 8080 and run this command from the project root.
+
+```sh
+bash tests/transactions.sh
+```
+
+The [transaction suite](tests/transactions.sh) starts its own server with an empty disposable database. It tries a valid genre followed by a missing or duplicate genre and checks that neither the film nor its first link survives. It also tests invalid IDs, creation without genres and successful creation with two genres.
+
+To check deletions, the suite installs temporary test triggers that force an error after a film or genre is deleted. It expects a generic **500**, compares SQLite dumps to confirm rollback and checks that subsequent reads and deletes succeed. See [transaction boundaries](docs/design.md#transaction-boundaries) for the implementation.
+
 ### Run individual suites against a running server
 
 Use a disposable catalogue because the scripts create, update and delete records. The scripts require Bash, curl and jq. **`--seeded` checks existing data. It does not import `seed.sql`.** The film and screening suites expect the original 25 films and 30 screenings.
@@ -450,7 +491,7 @@ For a database integrity check, run `bash tests/run-all.sh`. The full runner com
 
 ### Test a different server
 
-All six HTTP scripts accept a `BASE_URL` override for a server already running at a different address.
+The six scripts below accept a `BASE_URL` override for a server already running at a different address.
 
 ```sh
 BASE_URL=http://localhost:9090 bash tests/health.sh
