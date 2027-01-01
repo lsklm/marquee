@@ -56,16 +56,18 @@ public class FilmService {
         return genreRepository.findByFilmIds(filmIds);
     }
 
-    public Film create(String title, Integer year, String description) throws SQLException {
+    public Film create(String title, Integer year, String description, Integer runtimeMinutes) throws SQLException {
         validate(title);
         validate(year);
-        return filmRepository.create(title.strip(), year, clean(description));
+        validateRuntime(runtimeMinutes);
+        return filmRepository.create(title.strip(), year, clean(description), runtimeMinutes);
     }
 
-    public Film update(int filmId, String title, Integer year, String description) throws SQLException {
+    public Film update(int filmId, String title, Integer year, String description, Integer runtimeMinutes) throws SQLException {
         validate(title);
         validate(year);
-        return filmRepository.update(filmId, title.strip(), year, clean(description))
+        validateRuntime(runtimeMinutes);
+        return filmRepository.update(filmId, title.strip(), year, clean(description), runtimeMinutes)
                 .orElseThrow(() -> new NotFoundException("Film not found"));
     }
 
@@ -88,6 +90,12 @@ public class FilmService {
     private void validate(Integer year) {
         if (year == null || year <= 0) {
             throw new ValidationException("Year must be a positive integer");
+        }
+    }
+
+    private void validateRuntime(Integer runtimeMinutes) {
+        if (runtimeMinutes != null && runtimeMinutes <= 0) {
+            throw new ValidationException("Runtime must be a positive integer or null");
         }
     }
 
