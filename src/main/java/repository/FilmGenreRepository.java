@@ -17,13 +17,18 @@ public class FilmGenreRepository {
     }
 
     public void assign(int filmId, int genreId) throws SQLException {
+        try (Connection connection = database.getConnection()) {
+            assign(connection, filmId, genreId);
+        }
+    }
+
+    public void assign(Connection connection, int filmId, int genreId) throws SQLException {
         String sql = """
                 INSERT INTO film_genres (film_id, genre_id)
                 VALUES (?, ?)
                 """;
 
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, filmId);
             statement.setInt(2, genreId);
