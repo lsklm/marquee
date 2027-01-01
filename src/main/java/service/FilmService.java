@@ -6,6 +6,7 @@ import infrastructure.TransactionManager;
 import model.Film;
 import model.FilmFilter;
 import model.Genre;
+import repository.FilmGenreRepository;
 import repository.FilmRepository;
 import repository.GenreRepository;
 
@@ -15,13 +16,16 @@ import java.util.Map;
 
 public class FilmService {
     private final FilmRepository filmRepository;
+    private final FilmGenreRepository filmGenreRepository;
     private final GenreRepository genreRepository;
     private final TransactionManager transactionManager;
 
     public FilmService(FilmRepository filmRepository,
+                       FilmGenreRepository filmGenreRepository,
                        GenreRepository genreRepository,
                        TransactionManager transactionManager) {
         this.filmRepository = filmRepository;
+        this.filmGenreRepository = filmGenreRepository;
         this.genreRepository = genreRepository;
         this.transactionManager = transactionManager;
     }
@@ -61,11 +65,29 @@ public class FilmService {
         return genreRepository.findByFilmIds(filmIds);
     }
 
-    public Film create(String title, Integer year, String description, Integer runtimeMinutes) throws SQLException {
+    public Film create(String title, Integer year, String description, Integer runtimeMinutes, List<Integer> genreIds) throws SQLException {
         validate(title);
         validate(year);
         validateRuntime(runtimeMinutes);
-        return filmRepository.create(title.strip(), year, clean(description), runtimeMinutes);
+
+        String cleanedDescription = clean(description);
+        List<Integer> ids = genreIds == null ? List.of() : genreIds;
+
+        for (Integer genreId : ids) {
+            if (genreId == null || genreId <= 0) {
+                throw new ValidationException("Genre ID must be a positive integer");
+            }
+        }
+
+        return transactionManager.execute(connection -> {
+            Film film = filmRepository.create(connection, title.strip(), year, cleanedDescription, runtimeMinutes);
+
+            for (Integer genreId : ids) {
+                filmGenreRepository.assign(connection, film.filmId(), genreId);
+            }
+
+            return film;
+        });
     }
 
     public Film update(int filmId, String title, Integer year, String description, Integer runtimeMinutes) throws SQLException {

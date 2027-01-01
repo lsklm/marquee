@@ -60,15 +60,15 @@ public class Main {
         GenreService genreService = new GenreService(genreRepository, transactionManager);
         GenreHandler genreHandler = new GenreHandler(genreService, response, request);
 
-        // Films
-        FilmRepository filmRepository = new FilmRepository(database);
-        FilmService filmService = new FilmService(filmRepository, genreRepository, transactionManager);
-        FilmHandler filmHandler = new FilmHandler(filmService, response, request);
-
         // Film-genre associations
         FilmGenreRepository filmGenreRepository = new FilmGenreRepository(database);
         FilmGenreService filmGenreService = new FilmGenreService(filmGenreRepository);
         FilmGenreHandler filmGenreHandler = new FilmGenreHandler(filmGenreService, response, request);
+
+        // Films
+        FilmRepository filmRepository = new FilmRepository(database);
+        FilmService filmService = new FilmService(filmRepository, filmGenreRepository, genreRepository, transactionManager);
+        FilmHandler filmHandler = new FilmHandler(filmService, response, request);
 
         // Screenings
         ScreeningRepository screeningRepository = new ScreeningRepository(database);

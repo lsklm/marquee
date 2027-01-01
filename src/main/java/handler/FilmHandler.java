@@ -82,7 +82,8 @@ public class FilmHandler {
                 body.title(),
                 body.year(),
                 body.description(),
-                body.runtimeMinutes()
+                body.runtimeMinutes(),
+                body.genreIds()
         );
 
         response.send(exchange, 201, toResponse(film));
