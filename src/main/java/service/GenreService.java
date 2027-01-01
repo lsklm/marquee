@@ -2,6 +2,7 @@ package service;
 
 import exception.NotFoundException;
 import exception.ValidationException;
+import infrastructure.TransactionManager;
 import model.Genre;
 import repository.GenreRepository;
 
@@ -10,9 +11,11 @@ import java.util.List;
 
 public class GenreService {
     private final GenreRepository repository;
+    private final TransactionManager transactionManager;
 
-    public GenreService(GenreRepository repository) {
+    public GenreService(GenreRepository repository, TransactionManager transactionManager) {
         this.repository = repository;
+        this.transactionManager = transactionManager;
     }
 
     public List<Genre> findAll() throws SQLException {
@@ -32,8 +35,12 @@ public class GenreService {
     }
 
     public void delete(int genreId) throws SQLException {
-        if (!repository.delete(genreId)) {
-            throw new NotFoundException("Genre not found");
-        }
+        transactionManager.execute(connection -> {
+            if (!repository.delete(connection, genreId)) {
+                throw new NotFoundException("Genre not found");
+            }
+
+            return null;
+        });
     }
 }

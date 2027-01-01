@@ -2,6 +2,7 @@ package service;
 
 import exception.NotFoundException;
 import exception.ValidationException;
+import infrastructure.TransactionManager;
 import model.Film;
 import model.FilmFilter;
 import model.Genre;
@@ -15,10 +16,14 @@ import java.util.Map;
 public class FilmService {
     private final FilmRepository filmRepository;
     private final GenreRepository genreRepository;
+    private final TransactionManager transactionManager;
 
-    public FilmService(FilmRepository filmRepository, GenreRepository genreRepository) {
+    public FilmService(FilmRepository filmRepository,
+                       GenreRepository genreRepository,
+                       TransactionManager transactionManager) {
         this.filmRepository = filmRepository;
         this.genreRepository = genreRepository;
+        this.transactionManager = transactionManager;
     }
 
     public int count(FilmFilter filter) throws SQLException {
@@ -72,9 +77,13 @@ public class FilmService {
     }
 
     public void delete(int filmId) throws SQLException {
-        if (!filmRepository.delete(filmId)) {
-            throw new NotFoundException("Film not found");
-        }
+        transactionManager.execute(connection -> {
+            if (!filmRepository.delete(connection, filmId)) {
+                throw new NotFoundException("Film not found");
+            }
+
+            return null;
+        });
     }
 
     private void validate(String title) {

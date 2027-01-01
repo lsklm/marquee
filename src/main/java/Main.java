@@ -9,6 +9,7 @@ import http.Router;
 import infrastructure.JsonConfig;
 import infrastructure.MigrationRunner;
 import infrastructure.SQLite;
+import infrastructure.TransactionManager;
 import repository.FilmGenreRepository;
 import repository.FilmRepository;
 import repository.GenreRepository;
@@ -46,6 +47,9 @@ public class Main {
             MigrationRunner.migrate(connection);
         }
 
+        // Transaction manager
+        TransactionManager transactionManager = new TransactionManager(database);
+
         // JSON
         JsonMapper mapper = JsonConfig.create();
         JsonResponse response = new JsonResponse(mapper);
@@ -53,12 +57,12 @@ public class Main {
 
         // Genres
         GenreRepository genreRepository = new GenreRepository(database);
-        GenreService genreService = new GenreService(genreRepository);
+        GenreService genreService = new GenreService(genreRepository, transactionManager);
         GenreHandler genreHandler = new GenreHandler(genreService, response, request);
 
         // Films
         FilmRepository filmRepository = new FilmRepository(database);
-        FilmService filmService = new FilmService(filmRepository, genreRepository);
+        FilmService filmService = new FilmService(filmRepository, genreRepository, transactionManager);
         FilmHandler filmHandler = new FilmHandler(filmService, response, request);
 
         // Film-genre associations
