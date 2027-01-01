@@ -46,6 +46,16 @@ The [connection factory](../src/main/java/infrastructure/SQLite.java) enables fo
 
 A film can exist before a genre or screening is assigned. A genre can exist before any film uses it. SQLite checks required text with `length(trim(value)) > 0` and checks that the stored year is a positive integer. The service validates calendar dates and timestamps. Screening times use whole UTC seconds so chronological order agrees with text order for the four-digit years used in the catalogue.
 
+## Parameterized queries
+
+Marquee already used JDBC parameters for catalogue requests. The Final Cut audit checked how each repository builds SQL, including queries whose shape changes with the request.
+
+- Film and screening searches select predefined conditions and join them with `AND`. For example, the title condition is `instr(lower(title), lower(?)) > 0`. The repository binds the search text, limit and offset separately. An apostrophe in a film title remains part of the title.
+- The genre lookup for a page of films generates one `?` per film in the `IN` clause and binds each ID. Listing all genres uses a fixed query with no request values.
+- Repositories bind path IDs and request fields for inserts, updates and deletes, including both IDs in a film-genre link.
+
+Keep request values out of the SQL string when adding filters. Preparing a statement after interpolating user text would let that text change the query. The [regression suite](../tests/sql-injection.sh) exercises literal matching and validation through HTTP.
+
 ## Filtering and pagination
 
 Both list endpoints default to page 1 and 20 items per page. The 100-item limit bounds response size. The service calculates the offset with 64-bit arithmetic. Each repository builds the same filter conditions for the page and the count, then applies the limit and offset only to the page. A unique ID breaks ties in film years and screening times.

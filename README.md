@@ -12,7 +12,7 @@ Install JDK 21, Maven, Bash, curl, jq and the SQLite CLI (`sqlite3`). Run the co
 bash tests/run-all.sh
 ```
 
-This command runs the [migration test](#test-the-upgrade), compiles Marquee, starts the server with a temporary database, tests the empty catalogue, loads the seed data and runs all five suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
+This command runs the [migration test](#test-the-upgrade), compiles Marquee, starts the server with a temporary database, tests the empty catalogue, loads the seed data and runs all six HTTP suites. It stops the server and removes the temporary files on exit. A successful run ends with `All integration tests passed.`
 
 ### Explore the seeded API
 
@@ -393,6 +393,7 @@ bash tests/genres.sh
 bash tests/films.sh --seeded
 bash tests/film-genres.sh
 bash tests/screenings.sh --seeded
+bash tests/sql-injection.sh
 ```
 
 The [health script](tests/health.sh) checks the status, JSON body and Content-Type for all seven requests under [Check the server](#check-the-server). It also verifies `Allow: GET` on both 405 responses. It prints `Failed tests: 0` on success and exits with code 1 if any check fails.
@@ -435,7 +436,21 @@ bash tests/screenings.sh --seeded
 
 The script creates a temporary film and two screenings. It checks validation, UTC date boundaries, filters, pagination, updates, deletion and cleanup when a film is deleted. Seeded mode also checks the original 30 screenings, including the order of simultaneous showings. Use a test database without concurrent writers.
 
-All five scripts accept a `BASE_URL` override for a server already running at a different address:
+### SQL injection regression tests
+
+Run the [SQL injection suite](tests/sql-injection.sh) against a running server with an empty or seeded disposable catalogue. Avoid concurrent writes while it runs.
+
+```sh
+bash tests/sql-injection.sh
+```
+
+The script saves text containing apostrophes, SQL keywords and punctuation in a film, genre and screening. It checks that title, genre and venue filters match only the intended records. It also checks that invalid numeric and date values return **400**, a malformed film ID path returns **404**, and valid requests still succeed. The script removes its test records.
+
+For a database integrity check, run `bash tests/run-all.sh`. The full runner compares SQLite dumps immediately before and after the regression suite and fails if the schema or stored data changed. See [how Marquee binds SQL parameters](docs/design.md#parameterized-queries).
+
+### Test a different server
+
+All six HTTP scripts accept a `BASE_URL` override for a server already running at a different address.
 
 ```sh
 BASE_URL=http://localhost:9090 bash tests/health.sh
@@ -443,6 +458,7 @@ BASE_URL=http://localhost:9090 bash tests/genres.sh
 BASE_URL=http://localhost:9090 bash tests/films.sh
 BASE_URL=http://localhost:9090 bash tests/film-genres.sh
 BASE_URL=http://localhost:9090 bash tests/screenings.sh
+BASE_URL=http://localhost:9090 bash tests/sql-injection.sh
 ```
 
 ## JSON handling
