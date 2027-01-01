@@ -75,4 +75,10 @@ bash tests/films.sh --seeded
 bash tests/film-genres.sh
 bash tests/screenings.sh --seeded
 
+# Verify that the SQL regression suite leaves every seeded row and table intact.
+sqlite3 -bail "$DB" .dump > "$TMP_DIR/before.sql"
+bash tests/sql-injection.sh
+sqlite3 -bail "$DB" .dump > "$TMP_DIR/after.sql"
+diff -q "$TMP_DIR/before.sql" "$TMP_DIR/after.sql"
+
 echo "All integration tests passed."
