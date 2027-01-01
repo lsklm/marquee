@@ -92,14 +92,19 @@ public class FilmRepository {
     }
 
     public Film create(String title, int year, String description, Integer runtimeMinutes) throws SQLException {
+        try (Connection connection = database.getConnection()) {
+            return create(connection, title, year, description, runtimeMinutes);
+        }
+    }
+
+    public Film create(Connection connection, String title, int year, String description, Integer runtimeMinutes) throws SQLException {
         String sql = """
                 INSERT INTO films (title, year, description, runtime_minutes)
                 VALUES (?, ?, ?, ?)
                 RETURNING film_id, title, year, description, created_at, runtime_minutes
                 """;
 
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, title);
             statement.setInt(2, year);
@@ -144,13 +149,18 @@ public class FilmRepository {
     }
 
     public boolean delete(int filmId) throws SQLException {
+        try (Connection connection = database.getConnection()) {
+            return delete(connection, filmId);
+        }
+    }
+
+    public boolean delete(Connection connection, int filmId) throws SQLException {
         String sql = """
                 DELETE FROM films
                 WHERE film_id = ?
                 """;
 
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, filmId);
             return statement.executeUpdate() > 0;

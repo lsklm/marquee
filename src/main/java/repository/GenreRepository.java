@@ -128,13 +128,18 @@ public class GenreRepository {
     }
 
     public boolean delete(int genreId) throws SQLException {
+        try (Connection connection = database.getConnection()) {
+            return delete(connection, genreId);
+        }
+    }
+
+    public boolean delete(Connection connection, int genreId) throws SQLException {
         String sql = """
                 DELETE FROM genres
                 WHERE genre_id = ?
                 """;
 
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, genreId);
             return statement.executeUpdate() > 0;

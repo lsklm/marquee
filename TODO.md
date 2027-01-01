@@ -144,7 +144,7 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 - [x] Choose Bash, curl and jq for HTTP integration tests and record the decision in [ADR 001](docs/adr/001-test-framework.md).
 - [x] Choose GitHub Actions for GitHub pull requests and document the decision in [ADR 002](docs/adr/002-ci-platform.md).
 - [x] Provide one command (`bash tests/run-all.sh`) to build, create a temporary database, start the actual HTTP server, wait for readiness, run tests and clean up even on failure.
-- [ ] Run the [quick start](README.md#quick-start) twice from a clean checkout. Confirm empty collections, seed totals and all six HTTP suites pass. Verify the developer database stays untouched.
+- [ ] Run the [quick start](README.md#quick-start) twice from a clean checkout. Confirm empty collections, seed totals and all seven HTTP suites pass. Verify the developer database stays untouched.
 - [ ] Force a test failure and verify a nonzero exit, server shutdown and temporary directory cleanup.
 - [x] Run the full suite on every GitHub push and pull request through [Java CI](.github/workflows/integration-tests.yml).
 - [x] Verify that the required `build-and-test` check blocks merging on GitHub when a test fails (`737b184`) and passes after the fix (`7717e6c`).
@@ -165,9 +165,9 @@ Keep the existing HTTP and JSON contracts and the Handler → Service → Reposi
 - [x] Audit all four repositories for [parameterized queries](docs/design.md#parameterized-queries). Verify that path IDs, filters, pagination and body fields use bound values.
 - [x] Add [SQL injection regression tests](tests/sql-injection.sh) for literal writes and searches, invalid inputs and valid follow-up requests. Compare SQLite dumps around the suite in the full runner.
 - [x] Verify the new suite and database comparison against the live API with `bash tests/run-all.sh`.
-- [ ] Define a backward-compatible POST /films option for initial genre IDs. Specify duplicate and missing genre behavior and preserve creation without genres.
-- [ ] Use one connection and explicit commit or rollback per multi-table write. Cover film creation with genre links, film deletion with cascades and genre deletion with links. Audit remaining writes.
-- [ ] Test successful writes and force failures after a write has occurred. Verify no partial film or links remain after failed creation and all rows survive failed deletion. Check the next request succeeds.
+- [x] Define a backward-compatible POST /films option for initial genre IDs. Specify duplicate and missing genre behavior and preserve creation without genres.
+- [x] Use one connection and explicit commit or rollback per multi-table write. Cover film creation with genre links, film deletion with cascades and genre deletion with links. Audit remaining writes.
+- [x] Run `bash tests/transactions.sh` against the live API to verify successful writes and forced failures. Verify no partial film or links remain after failed creation and all rows survive failed deletion. Check the next request succeeds.
 
 ### 5. Log requests and protect error responses
 

@@ -46,6 +46,18 @@ The [connection factory](../src/main/java/infrastructure/SQLite.java) enables fo
 
 A film can exist before a genre or screening is assigned. A genre can exist before any film uses it. SQLite checks required text with `length(trim(value)) > 0` and checks that the stored year is a positive integer. The service validates calendar dates and timestamps. Screening times use whole UTC seconds so chronological order agrees with text order for the four-digit years used in the catalogue.
 
+## Transaction boundaries
+
+The service decides which writes must succeed together. [TransactionManager](../src/main/java/infrastructure/TransactionManager.java) opens one connection, disables auto-commit and passes the connection to a callback. Repositories close their statements and result sets while the manager owns the connection. The manager commits before returning the result. A SQL or application exception triggers a rollback and propagates to the router.
+
+| Operation | Writes in one transaction |
+| --- | --- |
+| Create a film | Insert the film, then use its generated ID to insert each requested genre link. A duplicate link or missing genre rolls back all inserts. |
+| Delete a film | Delete the film. SQLite cascades the deletion to screenings and genre links. |
+| Delete a genre | Delete the genre. SQLite cascades the deletion to its links while keeping the films. |
+
+The [transaction tests](../tests/transactions.sh) use SQLite’s `RAISE(FAIL)` in an `AFTER DELETE` trigger. This leaves earlier changes in the transaction for the application to roll back. The tests compare the database before and after each forced failure, including the dependent rows.
+
 ## Parameterized queries
 
 Marquee already used JDBC parameters for catalogue requests. The Final Cut audit checked how each repository builds SQL, including queries whose shape changes with the request.
