@@ -10,5 +10,6 @@ public record FilmResponse(
         int year,
         String description,
         String createdAt,
+        Integer runtimeMinutes,
         List<Genre> genres
 ) {}

@@ -43,7 +43,7 @@ public class FilmRepository {
         String where = buildWhereClause(filter, params);
 
         String sql = """
-                SELECT film_id, title, year, description, created_at
+                SELECT film_id, title, year, description, created_at, runtime_minutes
                 FROM films
                 %s
                 ORDER BY year DESC, film_id
@@ -71,7 +71,7 @@ public class FilmRepository {
 
     public Optional<Film> findById(int filmId) throws SQLException {
         String sql = """
-                SELECT film_id, title, year, description, created_at
+                SELECT film_id, title, year, description, created_at, runtime_minutes
                 FROM films
                 WHERE film_id = ?
                 """;
@@ -91,11 +91,11 @@ public class FilmRepository {
         }
     }
 
-    public Film create(String title, int year, String description) throws SQLException {
+    public Film create(String title, int year, String description, Integer runtimeMinutes) throws SQLException {
         String sql = """
-                INSERT INTO films (title, year, description)
-                VALUES (?, ?, ?)
-                RETURNING film_id, title, year, description, created_at
+                INSERT INTO films (title, year, description, runtime_minutes)
+                VALUES (?, ?, ?, ?)
+                RETURNING film_id, title, year, description, created_at, runtime_minutes
                 """;
 
         try (Connection connection = database.getConnection();
@@ -104,6 +104,7 @@ public class FilmRepository {
             statement.setString(1, title);
             statement.setInt(2, year);
             statement.setString(3, description);
+            statement.setObject(4, runtimeMinutes, Types.INTEGER);
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
@@ -115,12 +116,12 @@ public class FilmRepository {
         }
     }
 
-    public Optional<Film> update(int filmId, String title, int year, String description) throws SQLException {
+    public Optional<Film> update(int filmId, String title, int year, String description, Integer runtimeMinutes) throws SQLException {
         String sql = """
                 UPDATE films
-                SET title = ?, year = ?, description = ?
+                SET title = ?, year = ?, description = ?, runtime_minutes = ?
                 WHERE film_id = ?
-                RETURNING film_id, title, year, description, created_at
+                RETURNING film_id, title, year, description, created_at, runtime_minutes
                 """;
 
         try (Connection connection = database.getConnection();
@@ -129,7 +130,8 @@ public class FilmRepository {
             statement.setString(1, title);
             statement.setInt(2, year);
             statement.setString(3, description);
-            statement.setInt(4, filmId);
+            statement.setObject(4, runtimeMinutes, Types.INTEGER);
+            statement.setInt(5, filmId);
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
@@ -156,12 +158,15 @@ public class FilmRepository {
     }
 
     private Film mapRow(ResultSet rs) throws SQLException {
+        int runtime = rs.getInt("runtime_minutes");
+        Integer runtimeMinutes = rs.wasNull() ? null : runtime;
         return new Film(
                 rs.getInt("film_id"),
                 rs.getString("title"),
                 rs.getInt("year"),
                 rs.getString("description"),
-                rs.getString("created_at")
+                rs.getString("created_at"),
+                runtimeMinutes
         );
     }
 

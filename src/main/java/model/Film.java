@@ -5,5 +5,6 @@ public record Film(
         String title,
         int year,
         String description,
-        String createdAt
+        String createdAt,
+        Integer runtimeMinutes
 ) {}

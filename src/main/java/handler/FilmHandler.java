@@ -54,6 +54,7 @@ public class FilmHandler {
                     film.title(),
                     film.year(),
                     film.createdAt(),
+                    film.runtimeMinutes(),
                     genresByFilmId.getOrDefault(film.filmId(), List.of())
             ));
         }
@@ -80,7 +81,8 @@ public class FilmHandler {
         Film film = service.create(
                 body.title(),
                 body.year(),
-                body.description()
+                body.description(),
+                body.runtimeMinutes()
         );
 
         response.send(exchange, 201, toResponse(film));
@@ -93,7 +95,8 @@ public class FilmHandler {
                 filmId,
                 body.title(),
                 body.year(),
-                body.description()
+                body.description(),
+                body.runtimeMinutes()
         );
 
         response.send(exchange, 200, toResponse(film));
@@ -111,6 +114,7 @@ public class FilmHandler {
                 film.year(),
                 film.description(),
                 film.createdAt(),
+                film.runtimeMinutes(),
                 service.findGenresByFilmId(film.filmId())
         );
     }
