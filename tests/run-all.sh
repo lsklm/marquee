@@ -18,7 +18,9 @@ cleanup() {
 
 trap cleanup EXIT
 
-bash tests/migrations.sh
+if [[ ${1:-} != --transactions ]]; then
+    bash tests/migrations.sh
+fi
 
 # Start server
 mvn compile exec:java -Dexec.args="$DB" >"$TMP_DIR/server.log" 2>&1 &
@@ -45,6 +47,12 @@ if [[ "$ready" != true ]]; then
     echo "Server failed to start"
     cat "$TMP_DIR/server.log"
     exit 1
+fi
+
+# Only the disposable database owned by this runner gets failure triggers.
+bash tests/transactions.sh "$DB"
+if [[ ${1:-} == --transactions ]]; then
+    exit 0
 fi
 
 # Phase 1: Empty database
